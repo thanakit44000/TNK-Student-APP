@@ -2489,28 +2489,50 @@
                 return Swal.fire('ไฟล์ไม่ถูกต้อง', `ไม่อนุญาตไฟล์ .${ahFileExtension(invalid.name)} เพื่อความปลอดภัย`, 'warning'); 
             }
             ahCurrentFiles = Array.from(files);
-            
+            ahRenderStudentFileOrder();
+        }
+
+        function ahMoveStudentFile(fromIndex, toIndex, event) {
+            if(event) { event.preventDefault(); event.stopPropagation(); }
+            if(toIndex < 0 || toIndex >= ahCurrentFiles.length || fromIndex === toIndex) return;
+            const moved = ahCurrentFiles.splice(fromIndex, 1)[0];
+            ahCurrentFiles.splice(toIndex, 0, moved);
+            ahRenderStudentFileOrder();
+        }
+
+        function ahRenderStudentFileOrder() {
             document.getElementById('ahStudentDropzoneText').classList.add('hidden'); 
             const preview = document.getElementById('ahStudentPreviewContainer');
             preview.innerHTML = ''; 
             preview.classList.remove('hidden'); 
             document.getElementById('ahStudentClearFileBtn').classList.remove('hidden'); 
-            document.getElementById('ahStudentFileCount').innerText = `เลือกแล้ว ${files.length} ไฟล์`;
+            document.getElementById('ahStudentFileCount').innerText = `เลือกแล้ว ${ahCurrentFiles.length} ไฟล์ · ใช้ลูกศรเพื่อจัดลำดับ`;
 
-            ahCurrentFiles.forEach(f => {
+            ahCurrentFiles.forEach((f,index) => {
                 const div = document.createElement('div'); 
-                div.className = 'w-16 h-16 relative m-1 rounded-lg border border-gray-200 overflow-hidden shadow-sm bg-white';
+                div.className = 'w-24 h-28 relative m-1 rounded-xl border border-gray-200 overflow-hidden shadow-sm bg-white flex-shrink-0';
+                const media = document.createElement('div');
+                media.className = 'h-20 w-full overflow-hidden bg-gray-50';
+                div.appendChild(media);
                 if(String(f.type || '').startsWith('image/')) { 
                     const reader = new FileReader(); 
                     reader.onload = (ev) => { 
-                        div.innerHTML = `<img src="${ev.target.result}" class="w-full h-full object-cover">`; 
+                        media.innerHTML = `<img src="${ev.target.result}" class="w-full h-full object-cover">`; 
                     }; 
                     reader.readAsDataURL(f); 
                 } else {
                     const visual = ahFileVisual(f);
                     div.title = f.name;
-                    div.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center ${visual.color} px-1"><i class="fas ${visual.icon} text-xl"></i><span class="text-[8px] mt-1 font-bold truncate w-full text-center">${visual.label}</span></div>`; 
+                    media.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center ${visual.color} px-1"><i class="fas ${visual.icon} text-xl"></i><span class="text-[8px] mt-1 font-bold truncate w-full text-center">${visual.label}</span></div>`; 
                 }
+                const badge = document.createElement('span');
+                badge.className = 'absolute left-1 top-1 min-w-5 h-5 px-1 rounded-full bg-purple-600 text-white text-[10px] font-bold grid place-items-center shadow';
+                badge.textContent = index + 1;
+                div.appendChild(badge);
+                const controls = document.createElement('div');
+                controls.className = 'h-8 grid grid-cols-2 border-t bg-white';
+                controls.innerHTML = `<button type="button" ${index===0?'disabled':''} onclick="ahMoveStudentFile(${index},${index-1},event)" class="border-r text-purple-600 hover:bg-purple-50 disabled:text-gray-300 disabled:bg-gray-50" title="เลื่อนไปก่อนหน้า"><i class="fas fa-chevron-left"></i></button><button type="button" ${index===ahCurrentFiles.length-1?'disabled':''} onclick="ahMoveStudentFile(${index},${index+1},event)" class="text-purple-600 hover:bg-purple-50 disabled:text-gray-300 disabled:bg-gray-50" title="เลื่อนไปถัดไป"><i class="fas fa-chevron-right"></i></button>`;
+                div.appendChild(controls);
                 preview.appendChild(div);
             });
         }
