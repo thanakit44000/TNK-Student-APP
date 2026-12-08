@@ -1385,6 +1385,20 @@
             <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-3xl"><h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-cloud-upload-alt text-purple-600 mr-2"></i> ส่งผลงาน: <span id="submitWorkCatTitle" class="text-purple-600 ml-1"></span></h3><button onclick="closeSubmitWorkModal()" class="text-gray-400 hover:text-red-500 transition-colors"><i class="fas fa-times text-xl"></i></button></div>
             <div class="flex-1 overflow-y-auto p-6 bg-white">
                 <form id="ahStudentUploadForm" onsubmit="ahHandleStudentSubmitWork(event)" class="space-y-5">
+                    <div class="rounded-2xl border border-purple-100 bg-purple-50/50 p-4">
+                        <label class="block text-xs font-bold text-gray-600 mb-2">รูปแบบการส่งงาน</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="ahSubmitTypeIndividual" onclick="ahSetSubmissionType('individual')" class="rounded-xl border border-purple-500 bg-purple-600 px-3 py-3 text-sm font-bold text-white"><i class="fas fa-user mr-2"></i>งานรายบุคคล</button>
+                            <button type="button" id="ahSubmitTypeGroup" onclick="ahSetSubmissionType('group')" class="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-bold text-gray-600"><i class="fas fa-users mr-2"></i>งานกลุ่ม</button>
+                        </div>
+                        <div id="ahGroupMemberSection" class="hidden mt-4">
+                            <div class="flex items-center justify-between gap-2 mb-2"><label class="text-xs font-bold text-gray-600">สมาชิกในกลุ่ม <span class="text-red-500">*</span></label><span id="ahGroupMemberCount" class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-purple-600">1 คน</span></div>
+                            <input id="ahGroupMemberSearch" type="search" oninput="ahRenderGroupMemberChoices()" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-purple-500" placeholder="ค้นหาชื่อ เลขที่ หรือรหัสนักเรียน">
+                            <p class="mt-2 text-[11px] text-gray-500"><i class="fas fa-circle-info mr-1 text-purple-500"></i>ผู้ส่งถูกเลือกเป็นสมาชิกอัตโนมัติ สมาชิกคนใดก็ได้ในกลุ่มสามารถเป็นผู้ส่ง</p>
+                            <div id="ahGroupMemberChoices" class="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2"></div>
+                            <div id="ahSelectedGroupMembers" class="mt-3 flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-2">แนบไฟล์ผลงาน <span class="text-red-500">*</span></label>
                         <label class="group flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-purple-50 hover:border-purple-400 transition-all relative overflow-hidden">
@@ -1518,6 +1532,8 @@
         var currentStudentProfile = null; 
         var currentManagingRoom = '';
         var currentSubmittingCat = '';
+        var ahCurrentSubmissionType = 'individual';
+        var ahSelectedGroupMemberCodes = [];
 
         function getLocalISODate() {
             const d = new Date();
@@ -2294,7 +2310,7 @@
             }
 
             listContainer.innerHTML = availableCats.map(cat => {
-                const sub = ahSubmissions.find(s => s.catId === cat.id && s.studentCode === st.code);
+                const sub = ahSubmissions.find(s => s.catId === cat.id && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
                 
                 let statusBadge = `<span class="bg-red-50 text-red-500 px-3 py-1 rounded-lg text-xs font-bold border border-red-100">ยังไม่ส่ง</span>`;
                 let actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 transition">ส่งงาน</button>`;
@@ -2369,6 +2385,51 @@
             }).join('');
         }
 
+        function ahStudentDisplayName(st) {
+            return String((st.prefix || '') + (st.fname || '') + ' ' + (st.lname || '')).trim() || String(st.code || 'ไม่ระบุชื่อ');
+        }
+
+        function ahSetSubmissionType(type) {
+            ahCurrentSubmissionType = type === 'group' ? 'group' : 'individual';
+            const isGroup = ahCurrentSubmissionType === 'group';
+            document.getElementById('ahGroupMemberSection').classList.toggle('hidden', !isGroup);
+            const individual = document.getElementById('ahSubmitTypeIndividual');
+            const group = document.getElementById('ahSubmitTypeGroup');
+            individual.className = 'rounded-xl border px-3 py-3 text-sm font-bold ' + (!isGroup ? 'border-purple-500 bg-purple-600 text-white' : 'border-gray-200 bg-white text-gray-600');
+            group.className = 'rounded-xl border px-3 py-3 text-sm font-bold ' + (isGroup ? 'border-purple-500 bg-purple-600 text-white' : 'border-gray-200 bg-white text-gray-600');
+            if (currentStudentProfile && !ahSelectedGroupMemberCodes.includes(String(currentStudentProfile.code))) ahSelectedGroupMemberCodes.unshift(String(currentStudentProfile.code));
+            ahRenderGroupMemberChoices();
+        }
+
+        function ahToggleGroupMember(code) {
+            code = String(code);
+            if (currentStudentProfile && code === String(currentStudentProfile.code)) return;
+            const index = ahSelectedGroupMemberCodes.indexOf(code);
+            if (index >= 0) ahSelectedGroupMemberCodes.splice(index, 1); else ahSelectedGroupMemberCodes.push(code);
+            ahRenderGroupMemberChoices();
+        }
+
+        function ahRenderGroupMemberChoices() {
+            const box = document.getElementById('ahGroupMemberChoices');
+            if (!box || !currentStudentProfile) return;
+            const source = allStudents.length ? allStudents : students;
+            const query = String((document.getElementById('ahGroupMemberSearch') || {}).value || '').trim().toLowerCase();
+            const roomStudents = source.filter(s => String(s.room) === String(currentStudentProfile.room));
+            const filtered = roomStudents.filter(s => !query || (ahStudentDisplayName(s) + ' ' + (s.no || '') + ' ' + (s.code || '')).toLowerCase().includes(query));
+            box.innerHTML = filtered.map(s => {
+                const code = String(s.code), checked = ahSelectedGroupMemberCodes.includes(code), self = code === String(currentStudentProfile.code);
+                return `<label class="flex items-center gap-3 rounded-lg border ${checked ? 'border-purple-200 bg-purple-50' : 'border-transparent hover:bg-gray-50'} p-2.5 ${self ? 'cursor-default' : 'cursor-pointer'}"><input type="checkbox" ${checked ? 'checked' : ''} ${self ? 'disabled' : ''} onchange="ahToggleGroupMember('${code.replace(/'/g,"\\'")}')" class="h-4 w-4 accent-purple-600"><span class="flex-1 text-sm"><b>${ahStudentDisplayName(s)}</b><small class="block text-gray-400">เลขที่ ${s.no || '-'} · ${s.code || '-'}</small></span>${self ? '<span class="text-[10px] font-bold text-purple-600">ผู้ส่ง</span>' : ''}</label>`;
+            }).join('') || '<div class="py-6 text-center text-sm text-gray-400">ไม่พบรายชื่อ</div>';
+            const selected = roomStudents.filter(s => ahSelectedGroupMemberCodes.includes(String(s.code)));
+            document.getElementById('ahGroupMemberCount').innerText = selected.length + ' คน';
+            document.getElementById('ahSelectedGroupMembers').innerHTML = selected.map(s => `<span class="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-700">${ahStudentDisplayName(s)}</span>`).join('');
+        }
+
+        function ahGetSelectedGroupMembers() {
+            const source = allStudents.length ? allStudents : students;
+            return source.filter(s => String(s.room) === String(currentStudentProfile.room) && ahSelectedGroupMemberCodes.includes(String(s.code))).map(s => ({code:String(s.code), name:ahStudentDisplayName(s), no:String(s.no || ''), room:String(s.room || '')}));
+        }
+
         function openSubmitWorkModal(catId) {
             currentSubmittingCat = catId; 
             const cat = ahCategories.find(c => c.id === catId);
@@ -2377,6 +2438,9 @@
             document.getElementById('submitWorkCatTitle').innerText = cat.label;
             ahClearStudentFiles(); 
             document.getElementById('ahStudentCaption').value = '';
+            document.getElementById('ahGroupMemberSearch').value = '';
+            ahSelectedGroupMemberCodes = [String(currentStudentProfile.code)];
+            ahSetSubmissionType('individual');
             
             const modal = document.getElementById('ahSubmitWorkModal');
             const box = document.getElementById('ahSubmitWorkBox');
@@ -2477,6 +2541,7 @@
         async function ahHandleStudentSubmitWork(e) {
             e.preventDefault();
             if(ahCurrentFiles.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาแนบไฟล์ก่อนส่ง', 'warning');
+            if(ahCurrentSubmissionType === 'group' && ahGetSelectedGroupMembers().length < 2) return Swal.fire('สมาชิกยังไม่ครบ', 'งานกลุ่มต้องเลือกสมาชิกอย่างน้อย 2 คน รวมผู้ส่ง', 'warning');
             
             const btn = document.getElementById('ahStudentSubmitBtn'); 
             const txt = document.getElementById('ahStudentSubmitText');
@@ -2532,6 +2597,9 @@
                 id: 'sub_' + Date.now() + '_' + Math.floor(Math.random()*1000), 
                 catId: catId,
                 studentCode: st.code,
+                submissionType: ahCurrentSubmissionType,
+                submittedBy: st.code,
+                members: ahCurrentSubmissionType === 'group' ? ahGetSelectedGroupMembers() : [{code:String(st.code), name:ahStudentDisplayName(st), no:String(st.no || ''), room:String(st.room || '')}],
                 room: st.room,
                 files: finalFileUrls,
                 caption: caption,
@@ -2559,16 +2627,17 @@
                 }
                 dataRevision = Number(parsed.revision || dataRevision || 0);
 
-                const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && s.studentCode === st.code);
-                if(existingIndex >= 0) ahSubmissions[existingIndex] = payload;
-                else ahSubmissions.unshift(payload);
+                const savedSubmission = parsed.submission || payload;
+                const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
+                if(existingIndex >= 0) ahSubmissions[existingIndex] = savedSubmission;
+                else ahSubmissions.unshift(savedSubmission);
 
                 closeSubmitWorkModal();
                 renderStudentAssignments(); 
                 Swal.fire({icon: 'success', title: 'ส่งผลงานสำเร็จ!', text: 'Google Sheets ยืนยันการบันทึกงานเรียบร้อยแล้ว', confirmButtonColor: '#7c3aed'});
                 ahSetStudentSubmitState(false, 'ส่งผลงาน');
             } else {
-                const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && s.studentCode === st.code);
+                const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
                 if(existingIndex >= 0) ahSubmissions[existingIndex] = payload;
                 else ahSubmissions.unshift(payload);
                 
@@ -2826,7 +2895,7 @@
                     <td class="p-3 text-center text-gray-600 text-xs font-medium">${classroomDisplay(st.room,studentLevel(st))}</td>`;
                 
                 visibleCategories.forEach(cat => {
-                    const sub = ahSubmissions.find(s => s.catId === cat.id && s.studentCode === st.code); 
+                    const sub = ahSubmissions.find(s => s.catId === cat.id && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code))))); 
                     const isAllowed = cat.allowedRooms.includes('all') || cat.allowedRooms.includes(st.room);
                     let badge = ''; 
                     let subStatus = 'missing';
@@ -4400,7 +4469,7 @@ window.saveSchoolSettings = async function () {
             var records=attendanceRows.filter(function(r){return String(r.id)===String(st.id);}),counts={ma:0,khad:0,lap:0,lak:0,sai:0};records.forEach(function(r){if(counts[r.status]!==undefined)counts[r.status]++;});
             var total=counts.ma+counts.khad+counts.lap+counts.lak+counts.sai,rate=total?Math.round(((counts.ma+counts.sai)/total)*100):null;
             var assignments=(ahCategories||[]).filter(function(cat){var rooms=cat.allowedRooms||[];return !cat.archived&&(rooms.indexOf('all')>=0||rooms.indexOf(st.room)>=0);});
-            var submissions=(ahSubmissions||[]).filter(function(sub){return String(sub.studentCode)===String(st.code);}),submitted={};submissions.forEach(function(sub){submitted[String(sub.catId)]=sub;});
+            var submissions=(ahSubmissions||[]).filter(function(sub){return String(sub.studentCode)===String(st.code)||(Array.isArray(sub.members)&&sub.members.some(function(member){return String(member.code)===String(st.code);}));}),submitted={};submissions.forEach(function(sub){submitted[String(sub.catId)]=sub;});
             var missing=assignments.filter(function(cat){return !submitted[String(cat.id)];}),revise=assignments.filter(function(cat){var sub=submitted[String(cat.id)];return sub&&sub.status==='revise';});
             var attendanceRisk=rate==null?0:Math.min(40,Math.max(0,(90-rate)*2)+counts.khad*3),workRisk=assignments.length?Math.round((missing.length/assignments.length)*35):0,lateRisk=Math.min(10,counts.sai*2),behaviorScore=Number(st.score==null?100:st.score),behaviorRisk=behaviorScore<80?Math.min(15,Math.round((80-behaviorScore)*0.75)):0;
             var score=Math.min(100,Math.round(attendanceRisk+workRisk+lateRisk+behaviorRisk+Math.min(5,revise.length*2))),level=riskLevel(score),reasons=[];
