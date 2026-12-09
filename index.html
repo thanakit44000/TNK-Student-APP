@@ -2290,19 +2290,42 @@
 
         function ahOpenImageGalleryForSub(subId) {
             const sub = ahSubmissions.find(s => s.id === subId);
-            if(sub && sub.files) ahOpenImageGallery(sub.files);
+            if(sub && sub.files) ahOpenImageGallery(ahNormalizeFileList(sub.files));
         }
 
         function ahOpenImageGalleryForCat(catId) {
             const cat = ahCategories.find(c => c.id === catId);
-            if(cat && cat.teacherFiles) ahOpenImageGallery(cat.teacherFiles);
+            if(cat && cat.teacherFiles) ahOpenImageGallery(ahNormalizeFileList(cat.teacherFiles));
+        }
+
+        // ทำให้ข้อมูลไฟล์จาก GAS, Web App API และข้อมูลเก่าอยู่ในรูป URL string เดียวกัน
+        function ahNormalizeFileUrl(file) {
+            if (typeof file === 'string') return file.trim();
+            if (!file || typeof file !== 'object') return '';
+            return String(file.url || file.webViewLink || file.downloadUrl || file.src || file.link || '').trim();
+        }
+
+        function ahNormalizeFileList(files) {
+            // Web App API อาจห่อผลลัพธ์ไว้ใน { status, result }
+            if (files && !Array.isArray(files) && Array.isArray(files.result)) files = files.result;
+            if (!Array.isArray(files)) return [];
+            return files.map(ahNormalizeFileUrl).filter(Boolean);
+        }
+
+        function ahIsPdfFile(file) {
+            const url = ahNormalizeFileUrl(file).toLowerCase();
+            return url.includes('application/pdf') || url.includes('.pdf') || url.includes('/view');
         }
 
         function renderStudentAssignments() {
             const listContainer = document.getElementById('spAssignmentsList');
             const st = currentStudentProfile;
             
-            const availableCats = ahCategories.filter(c => !c.archived && (c.allowedRooms.includes('all') || c.allowedRooms.includes(st.room)));
+            const availableCats = ahCategories.filter(c => {
+                if (c.archived) return false;
+                const rooms = Array.isArray(c.allowedRooms) ? c.allowedRooms.map(String) : [];
+                return rooms.includes('all') || rooms.includes(String(st.room));
+            });
 
             if(availableCats.length === 0) {
                 listContainer.innerHTML = `<div class="text-center py-10 bg-white rounded-2xl border border-gray-200"><p class="text-gray-500">ยังไม่มีงานที่มอบหมายสำหรับห้องคุณ</p></div>`;
@@ -2340,9 +2363,10 @@
 
                     if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนนสุทธิ ${sub.score}/${sub.maxScore||100}${sub.appliedLatePenaltyPercent ? `<span class="block text-xs text-rose-600">คะแนนผลงาน ${sub.rawScore}/${sub.maxScore||100} · หักส่งช้า ${sub.appliedLatePenaltyPercent}%</span>` : (sub.latePenaltyExempt ? '<span class="block text-xs text-emerald-600">ครูยกเว้นการหักคะแนนส่งช้า</span>' : '')}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${sub.comment}` : ''}</div>`;
                     
-                    if(sub.files && sub.files.length > 0) {
-                        let thumbnailsHtml = sub.files.map(url => {
-                            const isPdf = url.includes('application/pdf') || url.includes('.pdf') || url.includes('/view');
+                    const submissionFiles = ahNormalizeFileList(sub.files);
+                    if(submissionFiles.length > 0) {
+                        let thumbnailsHtml = submissionFiles.map(url => {
+                            const isPdf = ahIsPdfFile(url);
                             if (isPdf) {
                                 return `<div class="w-16 h-16 bg-white rounded-lg border border-gray-200 flex flex-col items-center justify-center text-red-500 shadow-sm cursor-pointer hover:bg-red-50 transition flex-shrink-0" onclick="ahOpenImageGalleryForSub('${sub.id}')"><i class="fas fa-file-pdf text-2xl"></i><span class="text-[9px] mt-1 font-bold text-gray-600">PDF</span></div>`;
                             } else {
@@ -2352,16 +2376,17 @@
 
                         fileViewSection = `
                         <div class="mt-3 w-full">
-                            <p class="text-xs font-bold text-purple-600 mb-2"><i class="fas fa-paperclip"></i> ผลงานที่ส่งแล้ว (${sub.files.length} ไฟล์):</p>
+                            <p class="text-xs font-bold text-purple-600 mb-2"><i class="fas fa-paperclip"></i> ผลงานที่ส่งแล้ว (${submissionFiles.length} ไฟล์):</p>
                             <div class="flex flex-wrap gap-2 bg-purple-50/50 p-3 rounded-xl border border-purple-100">${thumbnailsHtml}</div>
                         </div>`;
                     }
                 }
 
                 let teacherFilesHtml = '';
-                if(cat.teacherFiles && cat.teacherFiles.length > 0) {
-                    let tThumbnailsHtml = cat.teacherFiles.map(url => {
-                        const isPdf = url.includes('application/pdf') || url.includes('.pdf') || url.includes('/view');
+                const teacherFiles = ahNormalizeFileList(cat.teacherFiles);
+                if(teacherFiles.length > 0) {
+                    let tThumbnailsHtml = teacherFiles.map(url => {
+                        const isPdf = ahIsPdfFile(url);
                         if (isPdf) {
                             return `<div class="w-14 h-14 bg-white rounded-lg border border-gray-200 flex flex-col items-center justify-center text-red-500 shadow-sm cursor-pointer hover:bg-gray-100 transition flex-shrink-0" onclick="ahOpenImageGalleryForCat('${cat.id}')"><i class="fas fa-file-pdf text-xl"></i><span class="text-[8px] mt-1 font-bold text-gray-600">PDF</span></div>`;
                         } else {
@@ -2593,6 +2618,7 @@
                     google.script.run
                         .withSuccessHandler(async function(finalFileUrls) { 
                             try {
+                                finalFileUrls = ahNormalizeFileList(finalFileUrls);
                                 if (!Array.isArray(finalFileUrls) || finalFileUrls.length !== processedFiles.length) {
                                     throw new Error(`อัปโหลดสำเร็จ ${Array.isArray(finalFileUrls) ? finalFileUrls.length : 0} จาก ${processedFiles.length} ไฟล์ กรุณาลองใหม่`);
                                 }
@@ -2631,7 +2657,7 @@
                 submittedBy: st.code,
                 members: ahCurrentSubmissionType === 'group' ? ahGetSelectedGroupMembers() : [{code:String(st.code), name:ahStudentDisplayName(st), no:String(st.no || ''), room:String(st.room || '')}],
                 room: st.room,
-                files: finalFileUrls,
+                files: ahNormalizeFileList(finalFileUrls),
                 caption: caption,
                 date: new Date().toISOString(),
                 status: 'pending',
@@ -2826,7 +2852,7 @@
                         if (IS_GAS_ENV) {
                             google.script.run
                                 .withSuccessHandler(function(uploadedUrls) { 
-                                    saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, uploadedUrls, r.value); 
+                                    saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, ahNormalizeFileList(uploadedUrls), r.value); 
                                 })
                                 .withFailureHandler(function(error) { 
                                     Swal.fire('ข้อผิดพลาด', 'อัปโหลดไฟล์ล้มเหลว: ' + error, 'error'); 
@@ -2847,6 +2873,7 @@
         async function saveCategoryRecord(editCat, name, desc, rooms, finalFilesUrls, policy) {
             if(!isAuth) return Swal.fire('จำกัดสิทธิ์', 'เซสชันครูหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'warning');
             policy = policy || {};
+            finalFilesUrls = ahNormalizeFileList(finalFilesUrls);
             if (editCat) { 
                 editCat.label = name; editCat.description = desc; editCat.allowedRooms = rooms; editCat.teacherFiles = finalFilesUrls;
                 editCat.dueAt = policy.dueAt || ''; editCat.penaltyPerDay = Number(policy.penaltyPerDay) || 0; editCat.maxLatePenalty = Number(policy.maxLatePenalty) || 0;
@@ -3218,7 +3245,8 @@
         }
 
         function ahOpenImageGallery(filesArr) { 
-            if(!filesArr || filesArr.length === 0) return; 
+            filesArr = ahNormalizeFileList(filesArr);
+            if(filesArr.length === 0) return; 
             ahModalImagesList = filesArr; 
             ahModalImageIndex = 0; 
             ahUpdateModalView(); 
@@ -3227,9 +3255,10 @@
         }
         
         function ahUpdateModalView() {
-            const url = ahModalImagesList[ahModalImageIndex]; 
+            const url = ahNormalizeFileUrl(ahModalImagesList[ahModalImageIndex]);
+            if (!url) return ahCloseModal();
             const isImage = ahIsImageUrl(url);
-            const isPdf = url.includes('application/pdf') || url.toLowerCase().includes('.pdf');
+            const isPdf = ahIsPdfFile(url);
             const modalImage=document.getElementById('ahModalImage'),zoomBtn=document.getElementById('modalZoomBtn');
             modalImage.classList.remove('scale-150','cursor-zoom-out');modalImage.classList.add('cursor-zoom-in');
             if(zoomBtn){zoomBtn.classList.toggle('hidden',!isImage);zoomBtn.classList.toggle('flex',isImage);zoomBtn.innerHTML='<i class="fas fa-magnifying-glass-plus"></i>';}
