@@ -1972,7 +1972,7 @@
             const pending=ahSubmissions.filter(s=>s.status==='pending'||!s.status).length; 
             const passed=ahSubmissions.filter(s=>s.status==='pass').length;
             
-            const submittedKeys=new Set(ahSubmissions.map(s=>`${s.catId}|${s.studentCode}`));
+            const submittedKeys=new Set();ahSubmissions.forEach(function(s){if(Array.isArray(s.members)&&s.members.length)s.members.forEach(function(m){submittedKeys.add(`${s.catId}|${m.code}`);});else submittedKeys.add(`${s.catId}|${s.studentCode}`);});
             let expected=0, missing=0;
             ahCategories.filter(cat => !cat.archived).forEach(cat => {
                 students.forEach(st => { 
@@ -2226,7 +2226,7 @@
         function getStudentGradeData(st) {
             const eligibleAssignments = (ahCategories || []).filter(c => !c.archived && ((c.allowedRooms || []).includes('all') || (c.allowedRooms || []).includes(st.room)));
             let assignmentEarned=0, assignmentMax=0, assignmentMissing=0;
-            eligibleAssignments.forEach(cat => { const sub=(ahSubmissions||[]).find(s=>String(s.catId)===String(cat.id)&&String(s.studentCode)===String(st.code)); const max=Number(sub&&sub.maxScore)||100; assignmentMax+=max; if(sub&&Number.isFinite(Number(sub.score))) assignmentEarned+=Number(sub.score); else assignmentMissing++; });
+            eligibleAssignments.forEach(cat => { const sub=(ahSubmissions||[]).find(s=>String(s.catId)===String(cat.id)&&(String(s.studentCode)===String(st.code)||(Array.isArray(s.members)&&s.members.some(m=>String(m.code)===String(st.code))))); const max=Number(sub&&sub.maxScore)||100; assignmentMax+=max; if(sub&&Number.isFinite(Number(sub.score))) assignmentEarned+=Number(sub.score); else assignmentMissing++; });
             const quizLessons=(window.getDemoLessons?window.getDemoLessons():(lessons||[])).filter(l=>l.quiz&&l.quiz.enabled&&(l.quiz.questions||[]).length);
             const attempts=window.getQuizAttempts?window.getQuizAttempts():(quizAttempts||[]); let quizPercentSum=0,quizMissing=0;
             quizLessons.forEach(lesson=>{const history=attempts.filter(a=>String(a.studentCode)===String(st.code)&&String(a.lessonId)===String(lesson.id));if(history.length)quizPercentSum+=Math.max(...history.map(a=>Number(a.percent)||0));else quizMissing++;});
@@ -2317,6 +2317,13 @@
                 let commentSection = '';
                 let fileViewSection = '';
                 let submittedAtHtml = '';
+                let dueHtml = '';
+                if(cat.dueAt) {
+                    const dueDate = new Date(cat.dueAt), overdue = Date.now() > dueDate.getTime();
+                    const lateText = sub && Number(sub.lateDays) > 0 ? `ส่งช้า ${sub.lateDays} วัน · หัก ${sub.latePenaltyPercent || 0}%` : (sub ? 'ส่งตรงเวลา' : (overdue ? 'เลยกำหนดส่งแล้ว' : 'ยังไม่ถึงกำหนด'));
+                    const lateClass = sub && Number(sub.lateDays) === 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : (overdue || (sub && Number(sub.lateDays)>0) ? 'bg-rose-50 border-rose-100 text-rose-700' : 'bg-blue-50 border-blue-100 text-blue-700');
+                    dueHtml = `<div class="w-full rounded-xl border px-3 py-2 text-xs ${lateClass}"><i class="fas fa-calendar-day mr-1"></i><b>กำหนดส่ง:</b> ${dueDate.toLocaleString('th-TH')}<span class="block mt-1 font-bold">${lateText}</span></div>`;
+                }
 
                 if(sub) {
                     submittedAtHtml = `<p class="text-xs text-gray-500 mt-2"><i class="far fa-clock mr-1 text-purple-500"></i>ส่งเมื่อ ${formatSubmissionDateTime(sub.date)}</p>`;
@@ -2331,7 +2338,7 @@
                         actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดใหม่ (แทนที่ของเดิม)</button>`;
                     }
 
-                    if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนน ${sub.score}/${sub.maxScore||100}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${sub.comment}` : ''}</div>`;
+                    if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนนสุทธิ ${sub.score}/${sub.maxScore||100}${sub.appliedLatePenaltyPercent ? `<span class="block text-xs text-rose-600">คะแนนผลงาน ${sub.rawScore}/${sub.maxScore||100} · หักส่งช้า ${sub.appliedLatePenaltyPercent}%</span>` : (sub.latePenaltyExempt ? '<span class="block text-xs text-emerald-600">ครูยกเว้นการหักคะแนนส่งช้า</span>' : '')}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${sub.comment}` : ''}</div>`;
                     
                     if(sub.files && sub.files.length > 0) {
                         let thumbnailsHtml = sub.files.map(url => {
@@ -2376,6 +2383,7 @@
                         ${statusBadge}
                     </div>
                     <p class="text-sm text-gray-600 whitespace-pre-line w-full bg-gray-50 p-3 rounded-lg border">${cat.description || 'ไม่มีคำอธิบายเพิ่มเติม'}</p>
+                    ${dueHtml}
                     ${teacherFilesHtml}
                     ${fileViewSection}
                     ${submittedAtHtml}
@@ -2720,6 +2728,14 @@
             const cat = ahCategories.find(c => c.id === id); 
             if(cat) ahShowCategoryModal(cat); 
         }
+
+        function ahDateTimeLocalValue(value) {
+            if(!value) return '';
+            const date = new Date(value);
+            if(isNaN(date.getTime())) return '';
+            const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+            return local.toISOString().slice(0,16);
+        }
         
         function ahShowCategoryModal(editCat = null) {
             if(!isAuth) return;
@@ -2744,6 +2760,16 @@
                         <div>
                             <label class="text-xs font-bold text-gray-500">คำชี้แจง / รายละเอียดงาน</label>
                             <textarea id="swCatDesc" rows="3" class="w-full mt-1 px-3 py-2 border rounded-lg outline-none focus:border-purple-500 text-sm resize-none">${editCat ? (editCat.description || '') : ''}</textarea>
+                        </div>
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                            <label class="text-xs font-bold text-amber-800"><i class="fas fa-calendar-clock mr-1"></i>กำหนดส่งงาน</label>
+                            <input id="swCatDueAt" type="datetime-local" value="${editCat ? ahDateTimeLocalValue(editCat.dueAt) : ''}" class="w-full mt-2 px-3 py-2 border border-amber-200 rounded-lg outline-none focus:border-amber-500 text-sm bg-white">
+                            <p class="mt-1 text-[11px] text-amber-700">เว้นว่างได้ หากไม่ต้องการจำกัดวันส่ง</p>
+                            <div class="grid grid-cols-2 gap-3 mt-3">
+                                <div><label class="text-[11px] font-bold text-gray-600">หักต่อวันที่ช้า (%)</label><input id="swCatPenaltyPerDay" type="number" min="0" max="100" value="${editCat && editCat.penaltyPerDay != null ? editCat.penaltyPerDay : 10}" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm bg-white"></div>
+                                <div><label class="text-[11px] font-bold text-gray-600">หักสูงสุด (%)</label><input id="swCatMaxPenalty" type="number" min="0" max="100" value="${editCat && editCat.maxLatePenalty != null ? editCat.maxLatePenalty : 40}" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm bg-white"></div>
+                            </div>
+                            <p class="mt-2 text-[11px] text-gray-500">เศษของวันนับเป็น 1 วัน ครูสามารถยกเว้นรายงานได้ตอนตรวจ</p>
                         </div>
                         <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
                             <label class="text-xs font-bold text-gray-600 mb-2 block"><i class="fas fa-paperclip"></i> แนบไฟล์ตัวอย่าง / ใบงาน</label>
@@ -2775,6 +2801,11 @@
                     const name = document.getElementById('swCatName').value.trim(); 
                     const desc = document.getElementById('swCatDesc').value.trim();
                     if(!name) return Swal.showValidationMessage('กรุณากรอกชื่องาน');
+                    const dueInput = document.getElementById('swCatDueAt').value;
+                    const dueAt = dueInput ? new Date(dueInput).toISOString() : '';
+                    const penaltyPerDay = Number(document.getElementById('swCatPenaltyPerDay').value);
+                    const maxLatePenalty = Number(document.getElementById('swCatMaxPenalty').value);
+                    if(!Number.isFinite(penaltyPerDay) || penaltyPerDay < 0 || penaltyPerDay > 100 || !Number.isFinite(maxLatePenalty) || maxLatePenalty < 0 || maxLatePenalty > 100) return Swal.showValidationMessage('อัตราหักคะแนนต้องอยู่ระหว่าง 0–100%');
                     
                     const isAllBox = document.getElementById('swCatAllRoom').checked; 
                     let rooms = ['all'];
@@ -2783,7 +2814,7 @@
                         if(checked.length===0) return Swal.showValidationMessage('เลือกอย่างน้อย 1 ห้อง'); 
                         rooms = checked; 
                     }
-                    return { name, desc, rooms, files: ahTeacherTempFiles };
+                    return { name, desc, rooms, files: ahTeacherTempFiles, dueAt, penaltyPerDay, maxLatePenalty };
                 }
             }).then(r => {
                 if(r.isConfirmed) {
@@ -2795,17 +2826,17 @@
                         if (IS_GAS_ENV) {
                             google.script.run
                                 .withSuccessHandler(function(uploadedUrls) { 
-                                    saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, uploadedUrls); 
+                                    saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, uploadedUrls, r.value); 
                                 })
                                 .withFailureHandler(function(error) { 
                                     Swal.fire('ข้อผิดพลาด', 'อัปโหลดไฟล์ล้มเหลว: ' + error, 'error'); 
                                 })
                                 .uploadFilesToDrive(processedForUpload, schoolSettings.year, schoolSettings.term, "ครูผู้สอน", r.value.name, teacherAuth.username, teacherAuth.password);
                         } else { 
-                            setTimeout(() => saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, processedForUpload.map(f=>f.base64)), 1000); 
+                            setTimeout(() => saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, processedForUpload.map(f=>f.base64), r.value), 1000); 
                         }
                     } else { 
-                        saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, finalFilesUrls); 
+                        saveCategoryRecord(editCat, r.value.name, r.value.desc, r.value.rooms, finalFilesUrls, r.value); 
                     }
                 } else {
                     ahTeacherTempFiles = []; 
@@ -2813,17 +2844,20 @@
             });
         }
 
-        async function saveCategoryRecord(editCat, name, desc, rooms, finalFilesUrls) {
+        async function saveCategoryRecord(editCat, name, desc, rooms, finalFilesUrls, policy) {
             if(!isAuth) return Swal.fire('จำกัดสิทธิ์', 'เซสชันครูหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'warning');
+            policy = policy || {};
             if (editCat) { 
-                editCat.label = name; editCat.description = desc; editCat.allowedRooms = rooms; editCat.teacherFiles = finalFilesUrls; 
+                editCat.label = name; editCat.description = desc; editCat.allowedRooms = rooms; editCat.teacherFiles = finalFilesUrls;
+                editCat.dueAt = policy.dueAt || ''; editCat.penaltyPerDay = Number(policy.penaltyPerDay) || 0; editCat.maxLatePenalty = Number(policy.maxLatePenalty) || 0;
             } else {
                 const colors = ['bg-purple-500', 'bg-emerald-500', 'bg-blue-500', 'bg-pink-500', 'bg-orange-500']; 
                 const icons = ['fas fa-star', 'fas fa-book', 'fas fa-flask', 'fas fa-palette', 'fas fa-globe'];
                 ahCategories.push({ 
                     id: 'cat_'+Date.now(), label: name, description: desc, allowedRooms: rooms, 
                     icon: icons[ahCategories.length % icons.length], color: colors[ahCategories.length % colors.length], 
-                    teacherFiles: finalFilesUrls 
+                    teacherFiles: finalFilesUrls, dueAt: policy.dueAt || '',
+                    penaltyPerDay: Number(policy.penaltyPerDay) || 0, maxLatePenalty: Number(policy.maxLatePenalty) || 0
                 });
             }
             try { 
@@ -2982,7 +3016,7 @@
                     <td class="p-2 text-center"><input type="checkbox" class="bulk-grade-check w-4 h-4" checked></td>
                     <td class="p-2 text-left"><b class="block text-xs text-slate-800">${profileEsc((st.prefix||'')+(st.fname||'')+' '+(st.lname||''))}</b><small class="text-[10px] text-slate-400">เลขที่ ${profileEsc(studentNumber(st))} · ${profileEsc(classroomDisplay(st.room,studentLevel(st)))}</small></td>
                     <td class="p-2"><select class="bulk-grade-status w-full min-w-24 p-2 border rounded-lg text-xs font-bold"><option value="pending" ${status==='pending'?'selected':''}>รอตรวจ</option><option value="pass" ${status==='pass'?'selected':''}>ผ่าน</option><option value="revise" ${status==='revise'?'selected':''}>แก้ไข</option></select></td>
-                    <td class="p-2"><input type="number" min="0" class="bulk-grade-score w-20 p-2 border rounded-lg text-center text-xs" value="${sub.score==null?'':profileEsc(sub.score)}" placeholder="คะแนน"></td>
+                    <td class="p-2"><input type="number" min="0" class="bulk-grade-score w-20 p-2 border rounded-lg text-center text-xs" value="${sub.rawScore!=null?profileEsc(sub.rawScore):(sub.score==null?'':profileEsc(sub.score))}" placeholder="คะแนน"></td>
                     <td class="p-2"><input type="number" min="1" class="bulk-grade-max w-20 p-2 border rounded-lg text-center text-xs" value="${profileEsc(sub.maxScore||100)}"></td>
                 </tr>`;
             }).join('');
@@ -3016,6 +3050,17 @@
             });
         }
 
+        function ahUpdateLateScorePreview() {
+            const raw = Number((document.getElementById('swGradeScore') || {}).value);
+            const max = Number((document.getElementById('swGradeMaxScore') || {}).value);
+            const exempt = !!((document.getElementById('swLatePenaltyExempt') || {}).checked);
+            const box = document.getElementById('swLateScorePreview');
+            if(!box) return;
+            const penalty = exempt ? 0 : Number(box.dataset.penalty || 0);
+            const net = Number.isFinite(raw) ? Math.round(raw * (100 - penalty)) / 100 : 0;
+            box.innerHTML = `<b>คะแนนสุทธิ ${net}/${Number.isFinite(max)&&max>0?max:100}</b><span class="block text-[11px] mt-1">${penalty ? `หักส่งช้า ${penalty}%` : (exempt ? 'ครูยกเว้นการหักคะแนน' : 'ไม่มีการหักคะแนน')}</span>`;
+        }
+
         function ahGradeWork(id) {
             const sub = ahSubmissions.find(s => s.id === id);
             if(!sub) return Swal.fire('ไม่พบผลงาน','กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง','warning');
@@ -3026,6 +3071,8 @@
             const memberList = Array.isArray(sub.members) && sub.members.length ? sub.members : [{code:sub.studentCode,name:submitterName,room:sub.room}];
             const memberHtml = memberList.map(member => `<span class="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-700"><i class="fas fa-user mr-1.5"></i>${profileEsc(member.name || member.code || '-')}</span>`).join('');
             const files = Array.isArray(sub.files) ? sub.files : [];
+            const latePenalty = Number(sub.latePenaltyPercent) || 0;
+            const rawScoreValue = sub.rawScore != null ? sub.rawScore : (sub.score == null ? '' : sub.score);
             const fileHtml = files.length ? files.map((url,index) => {
                 const safeUrl = profileEsc(url);
                 if(ahIsImageUrl(url)) return `<button type="button" onclick="ahOpenImageGalleryForSub('${profileEsc(sub.id)}')" class="group relative aspect-square overflow-hidden rounded-xl border bg-slate-50"><img src="${safeUrl}" class="w-full h-full object-cover transition group-hover:scale-105" loading="lazy" referrerpolicy="no-referrer"><span class="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[10px] text-white">รูปที่ ${index+1}</span></button>`;
@@ -3053,22 +3100,24 @@
                             <option value="pending" ${sub.status==='pending'?'selected':''}>⏳ รอตรวจ</option>
                         </select>
                         <div class="grid grid-cols-2 gap-3 mb-3">
-                            <div><label class="block text-xs font-bold text-gray-500 mb-1">คะแนน</label><input id="swGradeScore" type="number" min="0" value="${sub.score == null ? '' : sub.score}" placeholder="0" class="w-full px-3 py-2 border rounded-lg text-sm focus:border-purple-500"></div>
-                            <div><label class="block text-xs font-bold text-gray-500 mb-1">คะแนนเต็ม</label><input id="swGradeMaxScore" type="number" min="1" value="${sub.maxScore || 100}" class="w-full px-3 py-2 border rounded-lg text-sm focus:border-purple-500"></div>
+                            <div><label class="block text-xs font-bold text-gray-500 mb-1">คะแนนผลงานก่อนหัก</label><input id="swGradeScore" oninput="ahUpdateLateScorePreview()" type="number" min="0" step="0.01" value="${rawScoreValue}" placeholder="0" class="w-full px-3 py-2 border rounded-lg text-sm focus:border-purple-500"></div>
+                            <div><label class="block text-xs font-bold text-gray-500 mb-1">คะแนนเต็ม</label><input id="swGradeMaxScore" oninput="ahUpdateLateScorePreview()" type="number" min="1" step="0.01" value="${sub.maxScore || 100}" class="w-full px-3 py-2 border rounded-lg text-sm focus:border-purple-500"></div>
                         </div>
+                        ${latePenalty ? `<div class="mb-3 rounded-xl border border-rose-100 bg-rose-50 p-3"><div class="flex items-center justify-between gap-2"><div class="text-sm text-rose-700"><b>ส่งช้า ${sub.lateDays || 0} วัน</b><span class="block text-[11px]">อัตราหัก ${latePenalty}%</span></div><label class="flex items-center gap-2 text-xs font-bold text-rose-700"><input id="swLatePenaltyExempt" type="checkbox" ${sub.latePenaltyExempt?'checked':''} onchange="ahUpdateLateScorePreview()" class="w-4 h-4"> ยกเว้นการหัก</label></div><div id="swLateScorePreview" data-penalty="${latePenalty}" class="mt-2 rounded-lg bg-white px-3 py-2 text-sm text-purple-700"></div></div>` : `<div id="swLateScorePreview" data-penalty="0" class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700"></div>`}
                         <label class="block text-xs font-bold text-gray-500 mb-1">ข้อเสนอแนะ</label>
                         <textarea id="swGradeComment" class="w-full px-3 py-2 border rounded-lg text-sm h-20 focus:border-purple-500 resize-none">${profileEsc(sub.comment||'')}</textarea>
                         <label class="mt-3 flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-sm font-bold text-indigo-700"><input id="swGradeNext" type="checkbox" checked class="w-4 h-4"> บันทึกแล้วเปิดงานรอตรวจคนถัดไป</label>
                     </div>
                 `,
                 showCancelButton: true, confirmButtonText: 'บันทึก', confirmButtonColor: '#7c3aed',
+                didOpen: () => ahUpdateLateScorePreview(),
                 preConfirm: () => {
                     const score=Number(document.getElementById('swGradeScore').value); 
                     const maxScore=Number(document.getElementById('swGradeMaxScore').value);
                     if(!Number.isFinite(score)||!Number.isFinite(maxScore)||score<0||maxScore<1||score>maxScore) {
                         return Swal.showValidationMessage('คะแนนไม่ถูกต้อง');
                     }
-                    return { status: document.getElementById('swGradeStatus').value, score, maxScore, comment: document.getElementById('swGradeComment').value.trim(), openNext: document.getElementById('swGradeNext').checked };
+                    return { status: document.getElementById('swGradeStatus').value, score, maxScore, latePenaltyExempt: !!((document.getElementById('swLatePenaltyExempt')||{}).checked), comment: document.getElementById('swGradeComment').value.trim(), openNext: document.getElementById('swGradeNext').checked };
                 }
             }).then(async r => {
                 if(r.isConfirmed) { 
