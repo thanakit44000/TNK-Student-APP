@@ -72,8 +72,15 @@
         .hm-radio:checked + label.status-pass { background-color: #22c55e; color: white; border-color: #22c55e; }
         .hm-radio:checked + label.status-fail { background-color: #ef4444; color: white; border-color: #ef4444; }
 
-        .summary-table-sticky th:first-child, .summary-table-sticky td:first-child { position: sticky; left: 0; z-index: 10; background-color: #fff; }
-        .summary-table-sticky th:first-child { z-index: 20; background-color: #f8fafc; }
+        .summary-table-sticky thead th { position: sticky; top: 0; z-index: 18; background: #f8fafc; }
+        .summary-table-sticky th:first-child, .summary-table-sticky td:first-child { position: sticky; left: 0; z-index: 12; background-color: #fff; }
+        .summary-table-sticky th:nth-child(2), .summary-table-sticky td:nth-child(2) { position: sticky; left: 64px; z-index: 11; background-color: #fff; box-shadow: 5px 0 10px -9px rgba(15,23,42,.7); }
+        .summary-table-sticky thead th:first-child { z-index: 24; background-color: #f8fafc; }
+        .summary-table-sticky thead th:nth-child(2) { z-index: 23; background-color: #f8fafc; }
+        .summary-table-sticky tbody tr:nth-child(even) td { background-color: #fbfdff; }
+        .summary-table-sticky tbody tr:hover td { background-color: #faf5ff; }
+        .summary-stat-card { border: 1px solid #e8eaf1; border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.92); box-shadow: 0 8px 22px rgba(71,85,105,.06); }
+        .summary-stat-card b { display:block; font-size:1.45rem; line-height:1.1; margin-top:4px; }
 
         input, select, textarea { border-color: #dbe2ea !important; }
         :root { --app-primary: #7c3aed; --app-primary-dark: #6d28d9; --app-primary-soft: #f3e8ff; --app-primary-rgb: 124,58,237; }
@@ -152,7 +159,8 @@
                 color: #000 !important;
                 padding: 0 !important;
             }
-            .summary-table-sticky th:first-child, .summary-table-sticky td:first-child { position: static !important; }
+            .summary-table-sticky th, .summary-table-sticky td { position: static !important; }
+            #summaryStats, #summaryLegend { display:none !important; }
         }
         /* Bright, youthful classroom theme */
         body.app-v2{background:linear-gradient(145deg,#effaff 0%,#fff7fd 48%,#fffceb 100%);color:#27364b}
@@ -848,10 +856,24 @@
                             <option value="revise">แก้ไข/ไม่ผ่าน</option>
                             <option value="missing">ไม่ส่ง</option>
                         </select>
+                        <div class="relative min-w-[220px]">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input id="summarySearch" oninput="renderSummaryTable()" class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm bg-white outline-none focus:border-purple-500" placeholder="ค้นหาชื่อ รหัส หรือชื่อเล่น">
+                        </div>
+                    </div>
+
+                    <div id="summaryStats" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4 no-print"></div>
+                    <div id="summaryLegend" class="no-print flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 px-4 py-3 rounded-xl bg-white/80 border border-gray-100 text-xs text-gray-600">
+                        <b class="text-gray-700"><i class="fas fa-circle-info text-purple-500 mr-1"></i>สถานะ:</b>
+                        <span><i class="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mr-1"></i>รอตรวจ</span>
+                        <span><i class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></i>ผ่าน</span>
+                        <span><i class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></i>ต้องแก้ไข</span>
+                        <span><i class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1"></i>ยังไม่ส่ง</span>
+                        <span class="ml-auto text-gray-400">เลื่อนตารางซ้าย–ขวาได้ · ชื่อนักเรียนจะติดอยู่ด้านซ้าย</span>
                     </div>
 
                     <div class="glass-card rounded-2xl shadow-sm border border-gray-100 overflow-hidden w-full summary-table-sticky flex-1 mb-12">
-                        <div class="overflow-x-auto">
+                        <div class="overflow-auto max-h-[68vh]">
                             <table class="w-full text-left border-collapse whitespace-nowrap min-w-max">
                                 <thead id="summaryTableHead" class="bg-gray-100 border-b border-gray-200 text-xs text-gray-600 font-bold uppercase tracking-wide"></thead>
                                 <tbody id="summaryTableBody" class="text-sm divide-y divide-gray-100 bg-white"></tbody>
@@ -2938,10 +2960,15 @@
             const levelF = (document.getElementById('summaryLevelFilter')||{}).value || 'all';
             const roomF = document.getElementById('summaryRoomFilter').value; 
             const statF = document.getElementById('summaryStatusFilter').value;
+            const searchF = String((document.getElementById('summarySearch')||{}).value||'').trim().toLowerCase();
 
             let list = (allStudents.length ? allStudents : students).slice();
             if (levelF !== 'all') list = list.filter(s => studentLevel(s) === levelF);
             if (roomF !== 'all') list = list.filter(s => s.room === roomF);
+            if (searchF) list = list.filter(function(s){
+                const text=[s.code,s.prefix,s.fname,s.lname,s.nickname,studentNicknameMap[String(s.code)]].filter(Boolean).join(' ').toLowerCase();
+                return text.includes(searchF);
+            });
             list.sort(function(a,b){return String(a.room||'').localeCompare(String(b.room||''),'th',{numeric:true})||studentRosterSort(a,b);});
             // เมื่อเลือกห้อง ให้แสดงเฉพาะงานที่มอบหมายแก่ห้องนั้นจริง ๆ
             // ส่วนมุมมอง "ทุกห้อง" ยังคงแสดงงานทั้งหมดเพื่อใช้เป็นภาพรวม
@@ -2951,11 +2978,38 @@
                 const allowed = Array.isArray(cat.allowedRooms) ? cat.allowedRooms.map(String) : ['all'];
                 return allowed.includes('all') || allowed.includes(String(roomF));
             });
+
+            const summaryCounts={pending:0,pass:0,revise:0,missing:0,applicable:0};
+            list.forEach(function(st){
+                visibleCategories.forEach(function(cat){
+                    const allowed=Array.isArray(cat.allowedRooms)?cat.allowedRooms.map(String):[];
+                    if(!(allowed.includes('all')||allowed.includes(String(st.room))))return;
+                    summaryCounts.applicable++;
+                    const sub=ahSubmissions.find(function(s){return String(s.catId)===String(cat.id)&&(String(s.studentCode)===String(st.code)||(Array.isArray(s.members)&&s.members.some(function(m){return String(m.code)===String(st.code);})));});
+                    if(!sub)summaryCounts.missing++;
+                    else if(sub.status==='pass')summaryCounts.pass++;
+                    else if(sub.status==='revise')summaryCounts.revise++;
+                    else summaryCounts.pending++;
+                });
+            });
+            const stats=document.getElementById('summaryStats');
+            if(stats){
+                const rate=summaryCounts.applicable?Math.round((summaryCounts.applicable-summaryCounts.missing)*100/summaryCounts.applicable):0;
+                const cards=[
+                    ['นักเรียน',list.length,'text-violet-600','fa-users'],
+                    ['งานที่แสดง',visibleCategories.length,'text-indigo-600','fa-list-check'],
+                    ['ส่งแล้ว',rate+'%','text-sky-600','fa-chart-pie'],
+                    ['รอตรวจ',summaryCounts.pending,'text-blue-600','fa-clock'],
+                    ['ผ่าน / แก้ไข',summaryCounts.pass+' / '+summaryCounts.revise,'text-emerald-600','fa-circle-check'],
+                    ['ยังไม่ส่ง',summaryCounts.missing,'text-rose-600','fa-circle-xmark']
+                ];
+                stats.innerHTML=cards.map(function(x){return `<div class="summary-stat-card"><span class="text-xs text-gray-500"><i class="fas ${x[3]} ${x[2]} mr-1"></i>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`;}).join('');
+            }
             
-            let headHTML = `<tr><th class="p-3 text-center w-16">เลขที่</th><th class="p-3 text-left min-w-[300px] sticky left-0 z-20">ชื่อ - นามสกุล</th><th class="p-3 text-left min-w-[110px]">ชื่อเล่น</th><th class="p-3 text-center w-24">ห้อง</th>`;
+            let headHTML = `<tr><th class="p-3 text-center w-16 min-w-[64px]">เลขที่</th><th class="p-3 text-left min-w-[260px]">ชื่อ - นามสกุล</th><th class="p-3 text-left min-w-[100px]">ชื่อเล่น</th><th class="p-3 text-center min-w-[90px]">ห้อง</th>`;
             visibleCategories.forEach(cat => { 
-                const editAttrs = isAuth ? `class="p-3 text-center w-32 min-w-[120px] cursor-pointer hover:bg-gray-200 transition" onclick="ahOpenEditCategoryModal('${cat.id}')" title="คลิกเพื่อแก้ไข"` : `class="p-3 text-center w-32 min-w-[120px]" title="ดูข้อมูลภาระงาน"`;
-                const labelClass = isAuth ? 'truncate block text-xs w-full text-purple-700 underline' : 'truncate block text-xs w-full text-gray-700';
+                const editAttrs = isAuth ? `class="p-3 text-center w-40 min-w-[150px] cursor-pointer hover:bg-gray-200 transition" onclick="ahOpenEditCategoryModal('${cat.id}')" title="คลิกเพื่อแก้ไข"` : `class="p-3 text-center w-40 min-w-[150px]" title="ดูข้อมูลภาระงาน"`;
+                const labelClass = isAuth ? 'block text-xs w-full text-purple-700 underline whitespace-normal leading-4 line-clamp-2' : 'block text-xs w-full text-gray-700 whitespace-normal leading-4 line-clamp-2';
                 headHTML += `<th ${editAttrs}><i class="${cat.icon} text-purple-400 block mb-1 text-lg"></i><span class="${labelClass}">${cat.label}</span>${isAuth?`<button type="button" onclick="event.stopPropagation();ahOpenBulkGradeModal('${cat.id}')" class="mt-2 px-2 py-1 rounded-lg bg-purple-600 text-white text-[9px] font-bold hover:bg-purple-700 whitespace-nowrap"><i class="fas fa-list-check mr-1"></i>ตรวจหลายคน</button>`:''}</th>`; 
             }); 
             headHTML += `</tr>`; 
@@ -2971,7 +3025,7 @@
                 let rowHasTargetStatus = statF === 'all';
                 let rowHTML = `<tr class="hover:bg-purple-50 transition-colors">
                     <td class="p-3 text-center text-purple-700 font-bold">${studentNumber(st)}</td>
-                    <td class="p-3 font-bold text-gray-800 sticky left-0 bg-white border-r border-gray-100 group-hover:bg-purple-50 transition-colors z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                    <td class="p-3 font-bold text-gray-800 border-r border-gray-100 transition-colors">
                         <div class="flex items-center gap-2"><span class="whitespace-normal break-words leading-5">${st.prefix}${st.fname} ${st.lname}</span></div>
                     </td>
                     <td class="p-3 text-left text-gray-700">${studentNicknameMap[String(st.code)]||st.nickname||'-'}</td>
@@ -2979,7 +3033,8 @@
                 
                 visibleCategories.forEach(cat => {
                     const sub = ahSubmissions.find(s => s.catId === cat.id && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code))))); 
-                    const isAllowed = cat.allowedRooms.includes('all') || cat.allowedRooms.includes(st.room);
+                    const allowedRooms = Array.isArray(cat.allowedRooms) ? cat.allowedRooms.map(String) : [];
+                    const isAllowed = allowedRooms.includes('all') || allowedRooms.includes(String(st.room));
                     let badge = ''; 
                     let subStatus = 'missing';
                     
