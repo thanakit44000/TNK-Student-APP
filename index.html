@@ -3240,9 +3240,19 @@
                         if(document.getElementById('view-summary').classList.contains('active')) renderSummaryTable();
                         else if(document.getElementById('view-all-uploads').classList.contains('active')) renderAllUploads();
                         else if(document.getElementById('view-student-profile').classList.contains('active')) renderStudentAssignments();
-                        const next=r.value.openNext?ahSubmissions.find(item=>item.id!==sub.id&&item.status==='pending'):null;
-                        if(next){Swal.fire({toast:true, position:'top-end', icon:'success', title:'บันทึกแล้ว · กำลังเปิดงานถัดไป', showConfirmButton:false, timer:700});setTimeout(()=>ahGradeWork(next.id),760);}
-                        else Swal.fire({toast:true, position:'top-end', icon:'success', title:r.value.openNext?'บันทึกแล้ว · ตรวจครบแล้ว':'บันทึกผลตรวจแล้ว', showConfirmButton:false, timer:1200});
+                        const source=allStudents.length?allStudents:students;
+                        const summaryActive=document.getElementById('view-summary').classList.contains('active');
+                        const uploadsActive=document.getElementById('view-all-uploads').classList.contains('active');
+                        const roomFilter=summaryActive?((document.getElementById('summaryRoomFilter')||{}).value||'all'):(uploadsActive?((document.getElementById('allUploadsRoom')||{}).value||'all'):'all');
+                        const levelFilter=summaryActive?((document.getElementById('summaryLevelFilter')||{}).value||'all'):(uploadsActive?((document.getElementById('allUploadsLevel')||{}).value||'all'):'all');
+                        const next=r.value.openNext?ahSubmissions.find(function(item){
+                            if(item.id===sub.id||String(item.catId)!==String(sub.catId)||item.status!=='pending')return false;
+                            const student=source.find(function(st){return String(st.code)===String(item.studentCode);});
+                            if(!student)return false;
+                            return (roomFilter==='all'||String(student.room)===String(roomFilter))&&(levelFilter==='all'||studentLevel(student)===levelFilter);
+                        }):null;
+                        if(next){Swal.fire({toast:true, position:'top-end', icon:'success', title:'บันทึกแล้ว · กำลังเปิดผลงานถัดไปในหัวข้อเดิม', showConfirmButton:false, timer:850});setTimeout(()=>ahGradeWork(next.id),900);}
+                        else Swal.fire({toast:true, position:'top-end', icon:'success', title:r.value.openNext?'บันทึกแล้ว · ตรวจหัวข้อนี้ครบแล้ว':'บันทึกผลตรวจแล้ว', showConfirmButton:false, timer:1400});
                     } catch(error) { Swal.fire('บันทึกผลตรวจไม่สำเร็จ',error.message||String(error),'error'); }
                 }
             });
