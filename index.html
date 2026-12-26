@@ -789,6 +789,7 @@
                     </div>
 
                     <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-tasks text-purple-600 mr-2"></i> งานที่มอบหมาย</h3>
+                    <div id="spAssignmentSummary" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5"></div>
                     <div id="spAssignmentsList" class="space-y-4 pb-12"></div>
                 </section>
 
@@ -1436,6 +1437,15 @@
                     </div>
                     <div><label class="block text-xs font-bold text-gray-600 mb-1">หมายเหตุการส่ง (ถ้ามี)</label><textarea id="ahStudentCaption" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:border-purple-500 outline-none resize-none transition-all" placeholder="พิมพ์ข้อความอธิบายผลงาน..."></textarea></div>
                     <button type="submit" id="ahStudentSubmitBtn" class="w-full py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 disabled:cursor-wait text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center"><i id="ahStudentSubmitIcon" class="fas fa-paper-plane mr-2"></i> <span id="ahStudentSubmitText">ส่งผลงาน</span></button>
+                    <div id="ahUploadProgressWrap" class="hidden rounded-xl border border-purple-100 bg-purple-50/70 p-3">
+                        <div class="flex items-center justify-between text-xs font-bold text-purple-700 mb-1.5">
+                            <span id="ahUploadProgressLabel" class="truncate pr-2">กำลังเตรียมอัปโหลด...</span>
+                            <span id="ahUploadProgressPercent">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
+                            <div id="ahUploadProgressBar" class="h-full bg-purple-600 rounded-full transition-all duration-300" style="width:0%"></div>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -2343,8 +2353,13 @@
             return url.includes('application/pdf') || url.includes('.pdf') || url.includes('/view');
         }
 
+        function ahIsResubmittedPending(sub) {
+            return !!(sub && (!sub.status || sub.status === 'pending') && (sub.wasRevise || sub.isResubmitted || Number(sub.revisionCount) > 0));
+        }
+
         function renderStudentAssignments() {
             const listContainer = document.getElementById('spAssignmentsList');
+            const summaryContainer = document.getElementById('spAssignmentSummary');
             const st = currentStudentProfile;
             
             const availableCats = ahCategories.filter(c => {
@@ -2354,8 +2369,38 @@
             });
 
             if(availableCats.length === 0) {
+                if(summaryContainer) summaryContainer.innerHTML = '';
                 listContainer.innerHTML = `<div class="text-center py-10 bg-white rounded-2xl border border-gray-200"><p class="text-gray-500">ยังไม่มีงานที่มอบหมายสำหรับห้องคุณ</p></div>`;
                 return;
+            }
+
+            // คำนวณแถบสรุป: งานค้าง / ต้องแก้ไข / ใกล้หมดเขต (ภายใน 3 วัน หรือเลยกำหนดแล้วแต่ยังไม่ส่ง/ยังต้องแก้)
+            let missingCount = 0, reviseCount = 0, dueSoonCount = 0;
+            const nowMs = Date.now(), threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+            availableCats.forEach(cat => {
+                const sub = ahSubmissions.find(s => s.catId === cat.id && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
+                if (!sub) missingCount++;
+                else if (sub.status === 'revise') reviseCount++;
+                const needsAction = !sub || sub.status === 'revise';
+                if (needsAction && cat.dueAt) {
+                    const dueMs = new Date(cat.dueAt).getTime();
+                    if (!isNaN(dueMs) && (dueMs - nowMs) <= threeDaysMs) dueSoonCount++;
+                }
+            });
+            if (summaryContainer) {
+                summaryContainer.innerHTML = `
+                    <div class="rounded-2xl border ${missingCount ? 'border-rose-200 bg-rose-50/80' : 'border-emerald-200 bg-emerald-50/70'} p-4 flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl ${missingCount ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center text-lg flex-shrink-0"><i class="fas ${missingCount ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i></div>
+                        <div><p class="text-xs font-bold text-gray-500">งานค้างส่ง</p><p class="text-2xl font-extrabold ${missingCount ? 'text-rose-600' : 'text-emerald-600'} leading-tight">${missingCount} <span class="text-xs font-medium text-gray-500">งาน</span></p></div>
+                    </div>
+                    <div class="rounded-2xl border ${reviseCount ? 'border-amber-200 bg-amber-50/80' : 'border-gray-200 bg-white'} p-4 flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl ${reviseCount ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-lg flex-shrink-0"><i class="fas fa-pen-to-square"></i></div>
+                        <div><p class="text-xs font-bold text-gray-500">งานต้องแก้ไข</p><p class="text-2xl font-extrabold ${reviseCount ? 'text-amber-600' : 'text-gray-600'} leading-tight">${reviseCount} <span class="text-xs font-medium text-gray-500">งาน</span></p></div>
+                    </div>
+                    <div class="rounded-2xl border ${dueSoonCount ? 'border-purple-200 bg-purple-50/80' : 'border-gray-200 bg-white'} p-4 flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl ${dueSoonCount ? 'bg-purple-100 text-purple-600' : 'bg-gray-100 text-gray-400'} flex items-center justify-center text-lg flex-shrink-0"><i class="fas fa-hourglass-half"></i></div>
+                        <div><p class="text-xs font-bold text-gray-500">ใกล้หมดเขต / เลยกำหนด</p><p class="text-2xl font-extrabold ${dueSoonCount ? 'text-purple-700' : 'text-gray-600'} leading-tight">${dueSoonCount} <span class="text-xs font-medium text-gray-500">งาน</span></p></div>
+                    </div>`;
             }
 
             listContainer.innerHTML = availableCats.map(cat => {
@@ -2382,12 +2427,17 @@
                     } else if (sub.status === 'revise') {
                         statusBadge = `<span class="bg-amber-50 text-amber-600 px-3 py-1 rounded-lg text-xs font-bold border border-amber-100"><i class="fas fa-exclamation-triangle"></i> ต้องแก้ไข</span>`;
                         actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-bold shadow hover:bg-amber-600 transition">ส่งงานแก้ไขใหม่</button>`;
+                    } else if (ahIsResubmittedPending(sub)) {
+                        const revLabel = Number(sub.revisionCount) > 0 ? ` (ครั้งที่ ${Number(sub.revisionCount)})` : '';
+                        statusBadge = `<span class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg text-xs font-bold border border-indigo-200"><i class="fas fa-rotate-right mr-1"></i>ส่งแก้ไขแล้ว · รอตรวจ${revLabel}</span>`;
+                        actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดใหม่ (แทนที่ของเดิม)</button>`;
                     } else {
                         statusBadge = `<span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-xs font-bold border border-blue-100"><i class="fas fa-clock"></i> รอตรวจ</span>`;
                         actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดใหม่ (แทนที่ของเดิม)</button>`;
                     }
 
-                    if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนนสุทธิ ${sub.score}/${sub.maxScore||100}${sub.appliedLatePenaltyPercent ? `<span class="block text-xs text-rose-600">คะแนนผลงาน ${sub.rawScore}/${sub.maxScore||100} · หักส่งช้า ${sub.appliedLatePenaltyPercent}%</span>` : (sub.latePenaltyExempt ? '<span class="block text-xs text-emerald-600">ครูยกเว้นการหักคะแนนส่งช้า</span>' : '')}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${sub.comment}` : ''}</div>`;
+                    if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนนสุทธิ ${sub.score}/${sub.maxScore||100}${sub.appliedLatePenaltyPercent ? `<span class="block text-xs text-rose-600">คะแนนผลงาน ${sub.rawScore}/${sub.maxScore||100} · หักส่งช้า ${sub.appliedLatePenaltyPercent}%</span>` : (sub.latePenaltyExempt ? '<span class="block text-xs text-emerald-600">ครูยกเว้นการหักคะแนนส่งช้า</span>' : '')}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${profileEsc(sub.comment)}` : ''}</div>`;
+                    else if (ahIsResubmittedPending(sub) && sub.previousComment) commentSection = `<div class="mt-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 w-full"><b>ข้อเสนอแนะรอบก่อน:</b> ${profileEsc(sub.previousComment)}</div>`;
                     
                     const submissionFiles = ahNormalizeFileList(sub.files);
                     if(submissionFiles.length > 0) {
@@ -2606,16 +2656,32 @@
             document.getElementById('ahStudentFileCount').innerText = 'ยังไม่ได้เลือกไฟล์';
         }
 
-        function ahSetStudentSubmitState(isBusy, message) {
+        function ahSetStudentSubmitState(isBusy, message, progressPercent) {
             const btn = document.getElementById('ahStudentSubmitBtn');
             const txt = document.getElementById('ahStudentSubmitText');
             const icon = document.getElementById('ahStudentSubmitIcon');
+            const wrap = document.getElementById('ahUploadProgressWrap');
+            const label = document.getElementById('ahUploadProgressLabel');
+            const pct = document.getElementById('ahUploadProgressPercent');
+            const bar = document.getElementById('ahUploadProgressBar');
             if (btn) btn.disabled = !!isBusy;
             if (txt) txt.innerText = message || (isBusy ? 'กำลังดำเนินการ...' : 'ส่งผลงาน');
             if (icon) {
                 icon.className = isBusy
                     ? 'fas fa-circle-notch fa-spin mr-2'
                     : 'fas fa-paper-plane mr-2';
+            }
+            if (wrap) {
+                if (isBusy && typeof progressPercent === 'number') {
+                    const safePct = Math.max(0, Math.min(100, Math.round(progressPercent)));
+                    wrap.classList.remove('hidden');
+                    if (label) label.innerText = message || 'กำลังอัปโหลด...';
+                    if (pct) pct.innerText = safePct + '%';
+                    if (bar) bar.style.width = safePct + '%';
+                } else {
+                    wrap.classList.add('hidden');
+                    if (bar) bar.style.width = '0%';
+                }
             }
         }
 
@@ -2624,13 +2690,15 @@
             if(ahCurrentFiles.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาแนบไฟล์ก่อนส่ง', 'warning');
             if(ahCurrentSubmissionType === 'group' && ahGetSelectedGroupMembers().length < 2) return Swal.fire('สมาชิกยังไม่ครบ', 'งานกลุ่มต้องเลือกสมาชิกอย่างน้อย 2 คน รวมผู้ส่ง', 'warning');
             
-            const btn = document.getElementById('ahStudentSubmitBtn'); 
-            const txt = document.getElementById('ahStudentSubmitText');
-            ahSetStudentSubmitState(true, 'กำลังประมวลผลไฟล์...');
+            const totalFiles = ahCurrentFiles.length;
+            ahSetStudentSubmitState(true, `กำลังเตรียมไฟล์ 1/${totalFiles}...`, 5);
 
             try {
                 const processedFiles = [];
-                for(let f of ahCurrentFiles) {
+                for (let i = 0; i < totalFiles; i++) {
+                    const f = ahCurrentFiles[i];
+                    const prepPct = Math.round(((i + 0.5) / totalFiles) * 20);
+                    ahSetStudentSubmitState(true, `กำลังเตรียมไฟล์ ${i + 1}/${totalFiles}: ${f.name}`, prepPct);
                     processedFiles.push(await ahProcessFile(f));
                 }
                 
@@ -2638,43 +2706,47 @@
                 const st = currentStudentProfile; 
                 const cat = ahCategories.find(c => c.id === catId); 
                 const caption = document.getElementById('ahStudentCaption').value;
-                ahSetStudentSubmitState(true, 'กำลังส่งไปที่ Google Drive...');
 
                 if (IS_GAS_ENV) {
-                    google.script.run
-                        .withSuccessHandler(async function(finalFileUrls) { 
-                            try {
-                                finalFileUrls = ahNormalizeFileList(finalFileUrls);
-                                if (!Array.isArray(finalFileUrls) || finalFileUrls.length !== processedFiles.length) {
-                                    throw new Error(`อัปโหลดสำเร็จ ${Array.isArray(finalFileUrls) ? finalFileUrls.length : 0} จาก ${processedFiles.length} ไฟล์ กรุณาลองใหม่`);
-                                }
-                                await saveSubmissionRecord(catId, st, finalFileUrls, caption); 
-                            } catch (error) {
-                                Swal.fire('บันทึกงานไม่สำเร็จ', error.message || String(error), 'error');
-                                ahSetStudentSubmitState(false, 'ส่งผลงาน');
-                            }
-                        })
-                        .withFailureHandler(function(error) { 
-                            Swal.fire('ข้อผิดพลาด', 'อัปโหลดไฟล์ล้มเหลว: ' + error, 'error'); 
-                            ahSetStudentSubmitState(false, 'ส่งผลงาน');
-                        })
-                        .uploadFilesToDrive(processedFiles, schoolSettings.year, schoolSettings.term, st.room, cat.label, st.code, '');
+                    const finalFileUrls = [];
+                    for (let i = 0; i < processedFiles.length; i++) {
+                        const fileItem = processedFiles[i];
+                        const shortName = String(fileItem.name || `ไฟล์ที่ ${i + 1}`).slice(0, 28);
+                        const uploadPct = 20 + Math.round((i / processedFiles.length) * 65);
+                        ahSetStudentSubmitState(true, `กำลังอัปโหลดไฟล์ ${i + 1}/${processedFiles.length}: ${shortName}`, uploadPct);
+                        const uploaded = await new Promise((resolve, reject) => {
+                            google.script.run
+                                .withSuccessHandler(resolve)
+                                .withFailureHandler(reject)
+                                .uploadFilesToDrive([fileItem], schoolSettings.year, schoolSettings.term, st.room, cat.label, st.code, '');
+                        });
+                        const normalized = ahNormalizeFileList(uploaded);
+                        if (!normalized.length) {
+                            throw new Error(`อัปโหลดไฟล์ที่ ${i + 1} (${shortName}) ไม่สำเร็จ กรุณาตรวจสอบชนิดและขนาดไฟล์`);
+                        }
+                        finalFileUrls.push(normalized[0]);
+                    }
+                    ahSetStudentSubmitState(true, 'กำลังบันทึกลง Google Sheets...', 92);
+                    await saveSubmissionRecord(catId, st, finalFileUrls, caption);
                 } else {
                     const mockupUrls = processedFiles.map(f => f.base64 || f);
+                    ahSetStudentSubmitState(true, 'กำลังบันทึกข้อมูล...', 90);
                     setTimeout(async () => { 
-                        await saveSubmissionRecord(catId, st, mockupUrls, caption); 
-                    }, 1000);
+                        try {
+                            await saveSubmissionRecord(catId, st, mockupUrls, caption);
+                        } catch (error) {
+                            Swal.fire('บันทึกงานไม่สำเร็จ', error.message || String(error), 'error');
+                            ahSetStudentSubmitState(false, 'ส่งผลงาน');
+                        }
+                    }, 500);
                 }
             } catch(err) { 
-                Swal.fire('ข้อผิดพลาด', err.message, 'error'); 
+                Swal.fire('ข้อผิดพลาด', err.message || String(err), 'error'); 
                 ahSetStudentSubmitState(false, 'ส่งผลงาน');
             }
         }
 
         async function saveSubmissionRecord(catId, st, finalFileUrls, caption) {
-            const txt = document.getElementById('ahStudentSubmitText');
-            const btn = document.getElementById('ahStudentSubmitBtn');
-            
             const payload = {
                 id: 'sub_' + Date.now() + '_' + Math.floor(Math.random()*1000), 
                 catId: catId,
@@ -2690,7 +2762,7 @@
                 comment: '' 
             };
 
-            ahSetStudentSubmitState(true, 'กำลังบันทึกลง Google Sheets...');
+            ahSetStudentSubmitState(true, 'กำลังบันทึกลง Google Sheets...', 95);
 
             if (IS_GAS_ENV) {
                 const serverResult = await new Promise((resolve, reject) => {
@@ -2714,16 +2786,31 @@
                 if(existingIndex >= 0) ahSubmissions[existingIndex] = savedSubmission;
                 else ahSubmissions.unshift(savedSubmission);
 
+                ahSetStudentSubmitState(true, 'บันทึกสำเร็จ!', 100);
                 closeSubmitWorkModal();
                 renderStudentAssignments(); 
                 Swal.fire({icon: 'success', title: 'ส่งผลงานสำเร็จ!', text: 'Google Sheets ยืนยันการบันทึกงานเรียบร้อยแล้ว', confirmButtonColor: '#7c3aed'});
                 ahSetStudentSubmitState(false, 'ส่งผลงาน');
             } else {
                 const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
-                if(existingIndex >= 0) ahSubmissions[existingIndex] = payload;
-                else ahSubmissions.unshift(payload);
+                if(existingIndex >= 0) {
+                    const prev = ahSubmissions[existingIndex];
+                    payload.id = prev.id || payload.id;
+                    payload.revisionCount = (Number(prev.revisionCount) || 0) + 1;
+                    payload.isResubmitted = true;
+                    payload.wasRevise = prev.status === 'revise' || prev.wasRevise === true;
+                    payload.previousStatus = prev.status || prev.previousStatus || '';
+                    payload.previousComment = prev.comment || prev.previousComment || '';
+                    payload.previousScore = prev.score != null ? prev.score : (prev.previousScore != null ? prev.previousScore : null);
+                    payload.previousMaxScore = prev.maxScore != null ? prev.maxScore : (prev.previousMaxScore != null ? prev.previousMaxScore : null);
+                    payload.previousGradedAt = prev.gradedAt || prev.previousGradedAt || '';
+                    ahSubmissions[existingIndex] = payload;
+                } else {
+                    ahSubmissions.unshift(payload);
+                }
                 
                 await syncDataToServer(); 
+                ahSetStudentSubmitState(true, 'บันทึกสำเร็จ!', 100);
                 closeSubmitWorkModal();
                 renderStudentAssignments(); 
                 Swal.fire({icon: 'success', title: 'ส่งผลงานสำเร็จ!', text: 'โหมดจำลองบันทึกสำเร็จแล้ว', confirmButtonColor: '#7c3aed'});
@@ -3067,6 +3154,10 @@
                         } else if(sub.status === 'revise') { 
                             badge = `<span class="bg-amber-50 text-amber-600 px-2 py-1 rounded text-[10px] font-bold border border-amber-100 whitespace-nowrap"><i class="fas fa-exclamation"></i> แก้ไข${scoreText}</span>`; 
                             subStatus = 'revise'; 
+                        } else if(ahIsResubmittedPending(sub)) {
+                            const revTag = Number(sub.revisionCount) > 0 ? ` #${Number(sub.revisionCount)}` : '';
+                            badge = `<span class="bg-indigo-50 text-indigo-700 px-2 py-1 rounded text-[10px] font-bold border border-indigo-200 whitespace-nowrap"><i class="fas fa-rotate-right"></i> ส่งแก้แล้ว${revTag}</span>`;
+                            subStatus = 'pending';
                         } else { 
                             badge = `<span class="bg-blue-50 text-blue-600 px-2 py-1 rounded text-[10px] font-bold border border-blue-100 whitespace-nowrap"><i class="fas fa-clock"></i> รอตรวจ</span>`; 
                             subStatus = 'pending'; 
@@ -3181,17 +3272,28 @@
                 if(ahIsImageUrl(url)) return `<button type="button" onclick="ahOpenImageGalleryForSub('${profileEsc(sub.id)}')" class="group relative aspect-square overflow-hidden rounded-xl border bg-slate-50"><img src="${safeUrl}" class="w-full h-full object-cover transition group-hover:scale-105" loading="lazy" referrerpolicy="no-referrer"><span class="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[10px] text-white">รูปที่ ${index+1}</span></button>`;
                 return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="flex aspect-square flex-col items-center justify-center rounded-xl border border-red-100 bg-red-50 p-2 text-center text-red-600 hover:bg-red-100"><i class="fas fa-file-arrow-up-right text-2xl mb-1"></i><span class="text-[10px] font-bold">เปิดไฟล์ ${index+1}</span></a>`;
             }).join('') : '<div class="col-span-full rounded-xl border border-dashed py-6 text-center text-sm text-gray-400"><i class="fas fa-folder-open mr-1"></i>ไม่มีไฟล์แนบ</div>';
+            const isResubmitted = !!(sub.wasRevise || sub.isResubmitted || Number(sub.revisionCount) > 0);
+            const previousReviewHtml = (sub.previousComment || sub.previousScore != null) ? `
+                        <div class="mb-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-sm text-amber-900">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <b class="text-amber-800"><i class="fas fa-clock-rotate-left mr-1.5"></i>ข้อเสนอแนะ / ผลตรวจรอบก่อน</b>
+                                ${sub.previousGradedAt ? `<span class="text-[11px] text-amber-700">${formatSubmissionDateTime(sub.previousGradedAt)}</span>` : ''}
+                            </div>
+                            ${sub.previousScore != null ? `<p class="text-xs font-bold text-amber-800 mb-1">คะแนนรอบก่อน: ${profileEsc(sub.previousScore)}/${profileEsc(sub.previousMaxScore || 100)}</p>` : ''}
+                            ${sub.previousComment ? `<p class="text-xs whitespace-pre-line bg-white/80 rounded-xl border border-amber-100 p-2.5 text-amber-900">${profileEsc(sub.previousComment)}</p>` : ''}
+                        </div>` : '';
             Swal.fire({
-                title: 'ตรวจผลงาน',
+                title: isResubmitted ? 'ตรวจผลงาน (ส่งแก้ไขแล้ว)' : 'ตรวจผลงาน',
                 width: 760,
                 html: `
                     <div class="text-left">
                         <div class="mb-4 rounded-2xl border border-purple-100 bg-purple-50/60 p-4">
-                            <div class="flex flex-wrap items-start justify-between gap-2"><div><p class="text-[11px] font-bold uppercase tracking-wide text-purple-500">${sub.submissionType === 'group' ? 'งานกลุ่ม' : 'งานรายบุคคล'}</p><h4 class="mt-1 font-bold text-gray-800">${profileEsc(category.label || 'ผลงานนักเรียน')}</h4></div><span class="rounded-lg bg-white border px-2.5 py-1 text-[11px] text-gray-500">${formatSubmissionDateTime(sub.date)}</span></div>
+                            <div class="flex flex-wrap items-start justify-between gap-2"><div><div class="flex flex-wrap items-center gap-2"><p class="text-[11px] font-bold uppercase tracking-wide text-purple-500">${sub.submissionType === 'group' ? 'งานกลุ่ม' : 'งานรายบุคคล'}</p>${isResubmitted ? `<span class="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700"><i class="fas fa-rotate-right mr-1"></i>ส่งแก้ไขแล้ว${Number(sub.revisionCount) > 0 ? ' (ครั้งที่ ' + Number(sub.revisionCount) + ')' : ''}</span>` : ''}</div><h4 class="mt-1 font-bold text-gray-800">${profileEsc(category.label || 'ผลงานนักเรียน')}</h4></div><span class="rounded-lg bg-white border px-2.5 py-1 text-[11px] text-gray-500">${formatSubmissionDateTime(sub.date)}</span></div>
                             <div class="mt-3 text-sm text-gray-700"><b>ผู้ส่ง:</b> ${profileEsc(submitterName)} <span class="text-xs text-gray-400">(${profileEsc(sub.submittedBy || sub.studentCode || '-')})</span></div>
                             <div class="mt-2"><p class="mb-1.5 text-xs font-bold text-gray-500">สมาชิก</p><div class="flex flex-wrap gap-1.5">${memberHtml}</div></div>
                             ${sub.caption ? `<div class="mt-3 rounded-xl bg-white border p-3 text-sm text-gray-700 whitespace-pre-line"><b class="text-purple-700">หมายเหตุ:</b> ${profileEsc(sub.caption)}</div>` : ''}
                         </div>
+                        ${previousReviewHtml}
                         <div class="mb-4">
                             <div class="mb-2 flex items-center justify-between"><label class="text-xs font-bold text-gray-600"><i class="fas fa-paperclip mr-1 text-purple-500"></i>ผลงานที่แนบ</label><span class="text-[11px] text-gray-400">${files.length} ไฟล์</span></div>
                             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-72 overflow-y-auto rounded-2xl border bg-gray-50 p-3">${fileHtml}</div>
@@ -3293,7 +3395,7 @@
                 const category = ahCategories.find(c=>c.id===sub.catId)||{}; 
                 const first = (sub.files && sub.files[0])||''; 
                 const isImage = ahIsImageUrl(first); 
-                const state = statusMap[sub.status]||statusMap.pending;
+                const state = ahIsResubmittedPending(sub) ? [`ส่งแก้ไขแล้ว${Number(sub.revisionCount) > 0 ? ' #' + Number(sub.revisionCount) : ''}`, 'bg-indigo-600'] : (statusMap[sub.status]||statusMap.pending);
                 
                 const preview = first && !isImage ? 
                     `<div class="h-full flex flex-col items-center justify-center text-indigo-500 bg-indigo-50"><i class="fas fa-file-alt text-5xl"></i><span class="text-xs font-bold mt-2">ไฟล์แนบ</span><span class="text-[10px] text-indigo-400 mt-1">คลิกเพื่อเปิด</span></div>` : 
