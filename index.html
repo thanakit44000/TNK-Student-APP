@@ -1426,14 +1426,28 @@
                             <div id="ahSelectedGroupMembers" class="mt-3 flex flex-wrap gap-2"></div>
                         </div>
                     </div>
+                    <div id="ahUploadModeSection" class="hidden rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+                        <label class="block text-xs font-bold text-indigo-800 mb-2"><i class="fas fa-layer-group mr-1.5"></i>วิธีจัดการไฟล์ที่เคยส่งไว้</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" id="ahUploadModeAppend" onclick="ahSetUploadMode('append')" class="rounded-xl border border-indigo-500 bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white text-left"><i class="fas fa-plus-circle mr-1.5"></i>เพิ่มไฟล์ต่อจากเดิม<span class="block text-[10px] font-normal opacity-90 mt-0.5">เก็บไฟล์เดิมไว้ แล้วแนบไฟล์ใหม่เพิ่ม</span></button>
+                            <button type="button" id="ahUploadModeReplace" onclick="ahSetUploadMode('replace')" class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-xs font-bold text-gray-600 text-left"><i class="fas fa-arrows-rotate mr-1.5"></i>แทนที่ไฟล์เดิมทั้งหมด<span class="block text-[10px] font-normal text-gray-400 mt-0.5">ใช้เฉพาะไฟล์ใหม่ (เก็บเดิมในประวัติครู)</span></button>
+                        </div>
+                        <p id="ahUploadModeHint" class="mt-2 text-[11px] text-indigo-700 font-medium"></p>
+                        <div id="ahExistingFilesPreview" class="mt-2 flex flex-wrap gap-1.5"></div>
+                    </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-2">แนบไฟล์ผลงาน <span class="text-red-500">*</span></label>
+                        <label class="block text-xs font-bold text-gray-600 mb-2">แนบไฟล์ผลงาน <span class="text-[11px] font-normal text-purple-600">(หรือวางลิงก์ผลงานด้านล่างอย่างน้อย 1 อย่าง)</span></label>
                         <label class="group flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50 hover:bg-purple-50 hover:border-purple-400 transition-all relative overflow-hidden">
-                            <div id="ahStudentDropzoneText" class="flex flex-col items-center justify-center pt-5 pb-6 text-center"><div class="w-12 h-12 bg-white rounded-full shadow flex items-center justify-center mb-2 group-hover:scale-110 transition-transform"><i class="fas fa-cloud-upload-alt text-xl text-purple-400"></i></div><p class="text-sm text-gray-600 font-medium">คลิกเพื่อเลือกไฟล์ส่งงาน</p><p class="text-[11px] text-gray-400 mt-1">รองรับเอกสาร รูปภาพ PDF เสียง วิดีโอ และไฟล์บีบอัด</p></div>
+                            <div id="ahStudentDropzoneText" class="flex flex-col items-center justify-center pt-5 pb-6 text-center"><div class="w-12 h-12 bg-white rounded-full shadow flex items-center justify-center mb-2 group-hover:scale-110 transition-transform"><i class="fas fa-cloud-upload-alt text-xl text-purple-400"></i></div><p class="text-sm text-gray-600 font-medium">คลิกเพื่อเลือกไฟล์ส่งงาน</p><p class="text-[11px] text-gray-400 mt-1">รองรับรูปภาพ, PDF, Word, Excel, PowerPoint</p></div>
                             <div id="ahStudentPreviewContainer" class="hidden absolute inset-0 bg-gray-100 p-2 overflow-y-auto flex flex-wrap gap-2 justify-center content-start"></div>
                             <input type="file" id="ahStudentFileInput" multiple class="hidden" onchange="ahHandleStudentFileSelect(event)">
                         </label>
                         <div class="flex justify-between items-center mt-2 px-1"><span class="text-xs text-gray-400" id="ahStudentFileCount">ยังไม่ได้เลือกไฟล์</span><button type="button" id="ahStudentClearFileBtn" onclick="ahClearStudentFiles()" class="hidden text-xs text-red-500 font-medium hover:underline"><i class="fas fa-times"></i> ล้างไฟล์</button></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1"><i class="fas fa-link text-sky-500 mr-1"></i>ลิงก์ผลงาน (ถ้ามี · สูงสุด 5 ลิงก์)</label>
+                        <textarea id="ahStudentLinks" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:border-sky-500 outline-none resize-y transition-all" placeholder="วางลิงก์ เช่น Canva, Google Docs/Slides, YouTube (แยกบรรทัดละ 1 ลิงก์)"></textarea>
+                        <p class="text-[11px] text-gray-400 mt-1">ต้องขึ้นต้นด้วย https:// หรือ http:// (ส่งเฉพาะลิงก์โดยไม่แนบไฟล์ได้)</p>
                     </div>
                     <div><label class="block text-xs font-bold text-gray-600 mb-1">หมายเหตุการส่ง (ถ้ามี)</label><textarea id="ahStudentCaption" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:border-purple-500 outline-none resize-none transition-all" placeholder="พิมพ์ข้อความอธิบายผลงาน..."></textarea></div>
                     <button type="submit" id="ahStudentSubmitBtn" class="w-full py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 disabled:cursor-wait text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center"><i id="ahStudentSubmitIcon" class="fas fa-paper-plane mr-2"></i> <span id="ahStudentSubmitText">ส่งผลงาน</span></button>
@@ -2353,6 +2367,104 @@
             return url.includes('application/pdf') || url.includes('.pdf') || url.includes('/view');
         }
 
+        async function ahDeleteStudentSubmission(subId) {
+            if (!currentStudentProfile) return;
+            const sub = ahSubmissions.find(s => String(s.id) === String(subId));
+            if (!sub) return Swal.fire('ไม่พบรายการส่งงาน', 'กรุณารีเฟรชข้อมูลแล้วลองอีกครั้ง', 'warning');
+            if (sub.status && sub.status !== 'pending') return Swal.fire('ไม่สามารถลบได้', 'ครูตรวจงานชิ้นนี้แล้ว ไม่สามารถลบการส่งงานได้', 'warning');
+            const ownerCode = String(sub.submittedBy || sub.studentCode || '').trim();
+            if (ownerCode !== String(currentStudentProfile.code || '').trim()) {
+                return Swal.fire('จำกัดสิทธิ์', 'งานกลุ่มสามารถลบได้เฉพาะผู้ส่งหลักเท่านั้น', 'warning');
+            }
+            const cat = ahCategories.find(c => String(c.id) === String(sub.catId)) || {};
+            const isGroup = sub.submissionType === 'group' && Array.isArray(sub.members) && sub.members.length > 1;
+            const confirm = await Swal.fire({
+                icon: 'warning',
+                title: 'ยืนยันการลบการส่งงาน?',
+                width: 520,
+                html: `<div class="text-left text-sm space-y-3">
+                    <p>งาน: <b>${profileEsc(cat.label || 'ภาระงาน')}</b></p>
+                    ${isGroup ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-2.5"><i class="fas fa-users mr-1"></i>งานนี้เป็นงานกลุ่ม (${sub.members.length} คน) การลบจะมีผลกับสมาชิกทุกคนในกลุ่ม</p>` : ''}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">กรอกเลขประจำตัวนักเรียนเพื่อยืนยัน</label>
+                        <input id="swDeleteSubVerifyCode" type="password" inputmode="numeric" autocomplete="off" class="w-full px-3 py-2.5 border rounded-xl text-sm tracking-widest" placeholder="กรอกเลขประจำตัวของตนเอง">
+                    </div>
+                    <p class="text-[11px] text-gray-400"><i class="fas fa-info-circle mr-1"></i>ลบได้เฉพาะงานที่ยังไม่ถูกตรวจ และไฟล์เดิมจะยังคงเก็บสำรองไว้ในระบบ</p>
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'ลบการส่งงาน',
+                cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#e11d48',
+                showLoaderOnConfirm: true,
+                allowOutsideClick: () => !Swal.isLoading(),
+                preConfirm: async () => {
+                    const verifyCode = String((document.getElementById('swDeleteSubVerifyCode') || {}).value || '').trim();
+                    if (!verifyCode) return Swal.showValidationMessage('กรุณากรอกเลขประจำตัวนักเรียน');
+                    if (verifyCode !== String(currentStudentProfile.code || '').trim()) return Swal.showValidationMessage('เลขประจำตัวไม่ตรงกับรายชื่อที่เปิดอยู่');
+                    try {
+                        if (IS_GAS_ENV) {
+                            const raw = await new Promise((resolve, reject) => {
+                                google.script.run
+                                    .withSuccessHandler(resolve)
+                                    .withFailureHandler(reject)
+                                    .deleteStudentSubmission(sub.id, currentStudentProfile.code, verifyCode);
+                            });
+                            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                            if (!parsed || parsed._sys_error || parsed.status !== 'success') {
+                                throw new Error((parsed && parsed._sys_error) || 'ไม่สามารถลบการส่งงานได้');
+                            }
+                            dataRevision = Number(parsed.revision || dataRevision || 0);
+                        } else {
+                            ahSubmissions = ahSubmissions.filter(item => String(item.id) !== String(sub.id));
+                            await syncDataToServer();
+                        }
+                        return true;
+                    } catch (error) {
+                        Swal.showValidationMessage(error.message || String(error));
+                    }
+                }
+            });
+            if (confirm.isConfirmed) {
+                ahSubmissions = ahSubmissions.filter(item => String(item.id) !== String(sub.id));
+                renderStudentAssignments();
+                updateDashboardStats();
+                Swal.fire({icon: 'success', title: 'ลบการส่งงานแล้ว', text: 'สามารถส่งงานใหม่ได้ตลอดเวลา', confirmButtonColor: '#7c3aed'});
+            }
+        }
+
+        function ahNormalizeLinkList(links) {
+            if (!Array.isArray(links)) return [];
+            return links.map(u => String(u || '').trim()).filter(u => /^https?:\/\/[^\s<>"]+$/i.test(u));
+        }
+
+        function ahLinkDisplayMeta(url) {
+            const lower = String(url || '').toLowerCase();
+            if (lower.includes('canva.com')) return { icon: 'fa-palette', color: 'text-cyan-600', label: 'Canva' };
+            if (lower.includes('youtube.com') || lower.includes('youtu.be')) return { icon: 'fa-play-circle', color: 'text-red-500', label: 'YouTube' };
+            if (lower.includes('docs.google.com') || lower.includes('drive.google.com')) return { icon: 'fa-file-lines', color: 'text-blue-600', label: 'Google Docs/Drive' };
+            if (lower.includes('tiktok.com')) return { icon: 'fa-video', color: 'text-slate-800', label: 'TikTok' };
+            try {
+                const host = new URL(url).hostname.replace(/^www\./, '');
+                return { icon: 'fa-globe', color: 'text-sky-600', label: host };
+            } catch (e) {
+                return { icon: 'fa-link', color: 'text-sky-600', label: 'ลิงก์ผลงาน' };
+            }
+        }
+
+        function ahRenderSubmissionLinksHtml(links, compact) {
+            const safeLinks = ahNormalizeLinkList(links);
+            if (!safeLinks.length) return '';
+            return safeLinks.map((url, idx) => {
+                const meta = ahLinkDisplayMeta(url);
+                const shortUrl = url.length > (compact ? 42 : 68) ? url.slice(0, compact ? 42 : 68) + '...' : url;
+                return `<a href="${profileEsc(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 px-3 py-2 text-xs text-sky-800 transition group">
+                    <i class="fas ${meta.icon} ${meta.color} text-sm flex-shrink-0"></i>
+                    <span class="min-w-0 flex-1 truncate"><b class="mr-1">${profileEsc(meta.label)} ${safeLinks.length > 1 ? '#' + (idx + 1) : ''}:</b><span class="text-sky-700 underline">${profileEsc(shortUrl)}</span></span>
+                    <i class="fas fa-up-right-from-square text-[10px] text-sky-500 group-hover:translate-x-0.5 transition-transform flex-shrink-0"></i>
+                </a>`;
+            }).join('');
+        }
+
         function ahIsResubmittedPending(sub) {
             return !!(sub && (!sub.status || sub.status === 'pending') && (sub.wasRevise || sub.isResubmitted || Number(sub.revisionCount) > 0));
         }
@@ -2429,11 +2541,13 @@
                         actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-bold shadow hover:bg-amber-600 transition">ส่งงานแก้ไขใหม่</button>`;
                     } else if (ahIsResubmittedPending(sub)) {
                         const revLabel = Number(sub.revisionCount) > 0 ? ` (ครั้งที่ ${Number(sub.revisionCount)})` : '';
+                        const canDelete = String(sub.submittedBy || sub.studentCode || '').trim() === String(st.code || '').trim();
                         statusBadge = `<span class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg text-xs font-bold border border-indigo-200"><i class="fas fa-rotate-right mr-1"></i>ส่งแก้ไขแล้ว · รอตรวจ${revLabel}</span>`;
-                        actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดใหม่ (แทนที่ของเดิม)</button>`;
+                        actionBtn = `<div class="inline-flex flex-wrap justify-end gap-2 mt-3">${canDelete ? `<button onclick="ahDeleteStudentSubmission('${profileEsc(sub.id)}')" class="px-3.5 py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition"><i class="fas fa-trash-alt mr-1"></i>ลบการส่งงาน</button>` : ''}<button onclick="openSubmitWorkModal('${cat.id}')" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดเพิ่ม / แก้ไขไฟล์</button></div>`;
                     } else {
+                        const canDelete = String(sub.submittedBy || sub.studentCode || '').trim() === String(st.code || '').trim();
                         statusBadge = `<span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-xs font-bold border border-blue-100"><i class="fas fa-clock"></i> รอตรวจ</span>`;
-                        actionBtn = `<button onclick="openSubmitWorkModal('${cat.id}')" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดใหม่ (แทนที่ของเดิม)</button>`;
+                        actionBtn = `<div class="inline-flex flex-wrap justify-end gap-2 mt-3">${canDelete ? `<button onclick="ahDeleteStudentSubmission('${profileEsc(sub.id)}')" class="px-3.5 py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition"><i class="fas fa-trash-alt mr-1"></i>ลบการส่งงาน</button>` : ''}<button onclick="openSubmitWorkModal('${cat.id}')" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 transition">อัปโหลดเพิ่ม / แก้ไขไฟล์</button></div>`;
                     }
 
                     if(sub.comment || sub.score !== undefined) commentSection = `<div class="mt-3 bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-sm text-yellow-800 w-full">${sub.score !== undefined ? `<div class="font-bold text-purple-700 mb-1"><i class="fas fa-award mr-1"></i>คะแนนสุทธิ ${sub.score}/${sub.maxScore||100}${sub.appliedLatePenaltyPercent ? `<span class="block text-xs text-rose-600">คะแนนผลงาน ${sub.rawScore}/${sub.maxScore||100} · หักส่งช้า ${sub.appliedLatePenaltyPercent}%</span>` : (sub.latePenaltyExempt ? '<span class="block text-xs text-emerald-600">ครูยกเว้นการหักคะแนนส่งช้า</span>' : '')}</div>` : ''}${sub.comment ? `<b>ข้อเสนอแนะครู:</b> ${profileEsc(sub.comment)}` : ''}</div>`;
@@ -2454,6 +2568,14 @@
                         <div class="mt-3 w-full">
                             <p class="text-xs font-bold text-purple-600 mb-2"><i class="fas fa-paperclip"></i> ผลงานที่ส่งแล้ว (${submissionFiles.length} ไฟล์):</p>
                             <div class="flex flex-wrap gap-2 bg-purple-50/50 p-3 rounded-xl border border-purple-100">${thumbnailsHtml}</div>
+                        </div>`;
+                    }
+                    const submissionLinks = ahNormalizeLinkList(sub.links);
+                    if(submissionLinks.length > 0) {
+                        fileViewSection += `
+                        <div class="mt-3 w-full">
+                            <p class="text-xs font-bold text-sky-600 mb-2"><i class="fas fa-link"></i> ลิงก์ผลงานที่ส่งแล้ว (${submissionLinks.length} ลิงก์):</p>
+                            <div class="space-y-1.5">${ahRenderSubmissionLinksHtml(submissionLinks, false)}</div>
                         </div>`;
                     }
                 }
@@ -2539,6 +2661,35 @@
             return source.filter(s => String(s.room) === String(currentStudentProfile.room) && ahSelectedGroupMemberCodes.includes(String(s.code))).map(s => ({code:String(s.code), name:ahStudentDisplayName(s), no:String(s.no || ''), room:String(s.room || '')}));
         }
 
+        var ahCurrentUploadMode = 'replace';
+        var ahExistingSubmitFiles = [];
+        var ahExistingSubmitLinks = [];
+
+        function ahSetUploadMode(mode) {
+            const hasExisting = ahExistingSubmitFiles.length > 0 || ahExistingSubmitLinks.length > 0;
+            const canAppend = hasExisting && (ahExistingSubmitFiles.length < 10 || ahExistingSubmitLinks.length < 5);
+            ahCurrentUploadMode = (mode === 'append' && canAppend) ? 'append' : 'replace';
+            const isAppend = ahCurrentUploadMode === 'append';
+            const appendBtn = document.getElementById('ahUploadModeAppend');
+            const replaceBtn = document.getElementById('ahUploadModeReplace');
+            const hint = document.getElementById('ahUploadModeHint');
+            if (appendBtn) {
+                appendBtn.disabled = !canAppend;
+                appendBtn.className = 'rounded-xl border px-3 py-2.5 text-xs font-bold text-left transition ' + (isAppend ? 'border-indigo-500 bg-indigo-600 text-white' : (canAppend ? 'border-gray-200 bg-white text-gray-600' : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'));
+            }
+            if (replaceBtn) {
+                replaceBtn.className = 'rounded-xl border px-3 py-2.5 text-xs font-bold text-left transition ' + (!isAppend ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-600');
+            }
+            if (hint) {
+                const parts = [];
+                if (ahExistingSubmitFiles.length) parts.push(`ไฟล์เดิม ${ahExistingSubmitFiles.length} ไฟล์`);
+                if (ahExistingSubmitLinks.length) parts.push(`ลิงก์เดิม ${ahExistingSubmitLinks.length} ลิงก์`);
+                hint.textContent = isAppend
+                    ? `มี${parts.join(' และ ')} · ไฟล์หรือลิงก์ใหม่จะถูกเพิ่มต่อจากของเดิม`
+                    : `ส่งใหม่ครั้งนี้จะใช้เฉพาะไฟล์/ลิงก์ที่ส่งครั้งนี้แทนของเดิม (ของเดิมจะถูกเก็บไว้ในประวัติครู)`;
+            }
+        }
+
         function openSubmitWorkModal(catId) {
             currentSubmittingCat = catId; 
             const cat = ahCategories.find(c => c.id === catId);
@@ -2546,10 +2697,42 @@
             
             document.getElementById('submitWorkCatTitle').innerText = cat.label;
             ahClearStudentFiles(); 
+            const linksEl = document.getElementById('ahStudentLinks');
+            if (linksEl) linksEl.value = '';
             document.getElementById('ahStudentCaption').value = '';
             document.getElementById('ahGroupMemberSearch').value = '';
-            ahSelectedGroupMemberCodes = [String(currentStudentProfile.code)];
-            ahSetSubmissionType('individual');
+            const existingSub = ahSubmissions.find(s => s.catId === catId && (s.studentCode === currentStudentProfile.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(currentStudentProfile.code)))));
+            if (existingSub && existingSub.submissionType === 'group' && Array.isArray(existingSub.members) && existingSub.members.length > 1) {
+                ahSelectedGroupMemberCodes = existingSub.members.map(m => String(m.code));
+                if (!ahSelectedGroupMemberCodes.includes(String(currentStudentProfile.code))) ahSelectedGroupMemberCodes.unshift(String(currentStudentProfile.code));
+                ahSetSubmissionType('group');
+            } else {
+                ahSelectedGroupMemberCodes = [String(currentStudentProfile.code)];
+                ahSetSubmissionType('individual');
+            }
+
+            ahExistingSubmitFiles = existingSub ? ahNormalizeFileList(existingSub.files) : [];
+            ahExistingSubmitLinks = existingSub ? ahNormalizeLinkList(existingSub.links) : [];
+            const modeSection = document.getElementById('ahUploadModeSection');
+            const previewBox = document.getElementById('ahExistingFilesPreview');
+            if (modeSection) {
+                if (ahExistingSubmitFiles.length > 0 || ahExistingSubmitLinks.length > 0) {
+                    modeSection.classList.remove('hidden');
+                    ahSetUploadMode((ahExistingSubmitFiles.length < 10 || ahExistingSubmitLinks.length < 5) ? 'append' : 'replace');
+                    if (previewBox) {
+                        const fileChips = ahExistingSubmitFiles.map((url, idx) => ahIsImageUrl(url)
+                            ? `<img src="${profileEsc(url)}" class="w-11 h-11 rounded-lg object-cover border border-white shadow-sm" title="ไฟล์เดิม ${idx + 1}" referrerpolicy="no-referrer">`
+                            : `<span class="w-11 h-11 rounded-lg bg-white border border-indigo-100 flex items-center justify-center text-indigo-500 text-xs font-bold" title="ไฟล์เดิม ${idx + 1}"><i class="fas fa-file-alt"></i></span>`
+                        ).join('');
+                        const linkChips = ahExistingSubmitLinks.map((url, idx) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 text-[11px] font-bold" title="${profileEsc(url)}"><i class="fas fa-link"></i>ลิงก์เดิม #${idx + 1}</span>`).join('');
+                        previewBox.innerHTML = fileChips + linkChips;
+                    }
+                } else {
+                    modeSection.classList.add('hidden');
+                    ahCurrentUploadMode = 'replace';
+                    if (previewBox) previewBox.innerHTML = '';
+                }
+            }
             
             const modal = document.getElementById('ahSubmitWorkModal');
             const box = document.getElementById('ahSubmitWorkBox');
@@ -2687,13 +2870,35 @@
 
         async function ahHandleStudentSubmitWork(e) {
             e.preventDefault();
-            if(ahCurrentFiles.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาแนบไฟล์ก่อนส่ง', 'warning');
-            if(ahCurrentSubmissionType === 'group' && ahGetSelectedGroupMembers().length < 2) return Swal.fire('สมาชิกยังไม่ครบ', 'งานกลุ่มต้องเลือกสมาชิกอย่างน้อย 2 คน รวมผู้ส่ง', 'warning');
+            const rawLinksText = String((document.getElementById('ahStudentLinks') || {}).value || '').trim();
+            const parsedLinks = rawLinksText ? rawLinksText.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+            const invalidLink = parsedLinks.find(u => !/^https?:\/\/[^\s<>"]+$/i.test(u));
+            if (invalidLink) return Swal.fire('รูปแบบลิงก์ไม่ถูกต้อง', `ลิงก์ต้องขึ้นต้นด้วย https:// หรือ http://\n(${invalidLink})`, 'warning');
+            const uniqueLinks = parsedLinks.filter((u, idx, arr) => arr.indexOf(u) === idx);
+            if (uniqueLinks.length > 5) return Swal.fire('ลิงก์มากเกินไป', 'ส่งลิงก์ได้สูงสุด 5 ลิงก์ต่อครั้ง', 'warning');
+            if (ahCurrentFiles.length === 0 && uniqueLinks.length === 0) return Swal.fire('แจ้งเตือน', 'กรุณาแนบไฟล์หรือวางลิงก์ผลงานอย่างน้อย 1 รายการก่อนส่ง', 'warning');
+            if (ahCurrentSubmissionType === 'group' && ahGetSelectedGroupMembers().length < 2) return Swal.fire('สมาชิกยังไม่ครบ', 'งานกลุ่มต้องเลือกสมาชิกอย่างน้อย 2 คน รวมผู้ส่ง', 'warning');
+            if (ahCurrentUploadMode === 'append' && (ahExistingSubmitFiles.length + ahCurrentFiles.length) > 10) {
+                return Swal.fire('จำนวนไฟล์เกินกำหนด', `มีไฟล์เดิมอยู่แล้ว ${ahExistingSubmitFiles.length} ไฟล์ สามารถแนบเพิ่มได้อีกไม่เกิน ${Math.max(0, 10 - ahExistingSubmitFiles.length)} ไฟล์ (หรือเลือก "แทนที่ไฟล์เดิมทั้งหมด")`, 'warning');
+            }
+            if (ahCurrentUploadMode === 'append' && (ahExistingSubmitLinks.length + uniqueLinks.filter(u => !ahExistingSubmitLinks.includes(u)).length) > 5) {
+                return Swal.fire('จำนวนลิงก์เกินกำหนด', `มีลิงก์เดิมอยู่แล้ว ${ahExistingSubmitLinks.length} ลิงก์ รวมลิงก์เดิมและใหม่ได้สูงสุด 5 ลิงก์`, 'warning');
+            }
             
             const totalFiles = ahCurrentFiles.length;
-            ahSetStudentSubmitState(true, `กำลังเตรียมไฟล์ 1/${totalFiles}...`, 5);
+            const catId = currentSubmittingCat; 
+            const st = currentStudentProfile; 
+            const cat = ahCategories.find(c => c.id === catId); 
+            const caption = document.getElementById('ahStudentCaption').value;
 
             try {
+                if (totalFiles === 0) {
+                    ahSetStudentSubmitState(true, 'กำลังบันทึกลิงก์ผลงาน...', 85);
+                    await saveSubmissionRecord(catId, st, [], caption, uniqueLinks);
+                    return;
+                }
+
+                ahSetStudentSubmitState(true, `กำลังเตรียมไฟล์ 1/${totalFiles}...`, 5);
                 const processedFiles = [];
                 for (let i = 0; i < totalFiles; i++) {
                     const f = ahCurrentFiles[i];
@@ -2701,11 +2906,6 @@
                     ahSetStudentSubmitState(true, `กำลังเตรียมไฟล์ ${i + 1}/${totalFiles}: ${f.name}`, prepPct);
                     processedFiles.push(await ahProcessFile(f));
                 }
-                
-                const catId = currentSubmittingCat; 
-                const st = currentStudentProfile; 
-                const cat = ahCategories.find(c => c.id === catId); 
-                const caption = document.getElementById('ahStudentCaption').value;
 
                 if (IS_GAS_ENV) {
                     const finalFileUrls = [];
@@ -2727,13 +2927,13 @@
                         finalFileUrls.push(normalized[0]);
                     }
                     ahSetStudentSubmitState(true, 'กำลังบันทึกลง Google Sheets...', 92);
-                    await saveSubmissionRecord(catId, st, finalFileUrls, caption);
+                    await saveSubmissionRecord(catId, st, finalFileUrls, caption, uniqueLinks);
                 } else {
                     const mockupUrls = processedFiles.map(f => f.base64 || f);
                     ahSetStudentSubmitState(true, 'กำลังบันทึกข้อมูล...', 90);
                     setTimeout(async () => { 
                         try {
-                            await saveSubmissionRecord(catId, st, mockupUrls, caption);
+                            await saveSubmissionRecord(catId, st, mockupUrls, caption, uniqueLinks);
                         } catch (error) {
                             Swal.fire('บันทึกงานไม่สำเร็จ', error.message || String(error), 'error');
                             ahSetStudentSubmitState(false, 'ส่งผลงาน');
@@ -2746,7 +2946,7 @@
             }
         }
 
-        async function saveSubmissionRecord(catId, st, finalFileUrls, caption) {
+        async function saveSubmissionRecord(catId, st, finalFileUrls, caption, linksList) {
             const payload = {
                 id: 'sub_' + Date.now() + '_' + Math.floor(Math.random()*1000), 
                 catId: catId,
@@ -2756,10 +2956,12 @@
                 members: ahCurrentSubmissionType === 'group' ? ahGetSelectedGroupMembers() : [{code:String(st.code), name:ahStudentDisplayName(st), no:String(st.no || ''), room:String(st.room || '')}],
                 room: st.room,
                 files: ahNormalizeFileList(finalFileUrls),
+                links: ahNormalizeLinkList(linksList),
                 caption: caption,
                 date: new Date().toISOString(),
                 status: 'pending',
-                comment: '' 
+                comment: '',
+                uploadMode: ahCurrentUploadMode
             };
 
             ahSetStudentSubmitState(true, 'กำลังบันทึกลง Google Sheets...', 95);
@@ -2795,7 +2997,14 @@
                 const existingIndex = ahSubmissions.findIndex(s => s.catId === catId && (s.studentCode === st.code || (Array.isArray(s.members) && s.members.some(m => String(m.code) === String(st.code)))));
                 if(existingIndex >= 0) {
                     const prev = ahSubmissions[existingIndex];
+                    const prevFiles = ahNormalizeFileList(prev.files);
+                    const prevLinks = ahNormalizeLinkList(prev.links);
+                    if (ahCurrentUploadMode === 'append') {
+                        payload.files = prevFiles.concat(payload.files.filter(u => !prevFiles.includes(u))).slice(0, 10);
+                        payload.links = prevLinks.concat(payload.links.filter(u => !prevLinks.includes(u))).slice(0, 5);
+                    }
                     payload.id = prev.id || payload.id;
+                    payload.lastUploadMode = ahCurrentUploadMode;
                     payload.revisionCount = (Number(prev.revisionCount) || 0) + 1;
                     payload.isResubmitted = true;
                     payload.wasRevise = prev.status === 'revise' || prev.wasRevise === true;
@@ -2804,6 +3013,16 @@
                     payload.previousScore = prev.score != null ? prev.score : (prev.previousScore != null ? prev.previousScore : null);
                     payload.previousMaxScore = prev.maxScore != null ? prev.maxScore : (prev.previousMaxScore != null ? prev.previousMaxScore : null);
                     payload.previousGradedAt = prev.gradedAt || prev.previousGradedAt || '';
+                    const prevHistory = Array.isArray(prev.revisionHistory) ? prev.revisionHistory.slice(0, 2) : [];
+                    if (prevFiles.length || prevLinks.length || prev.comment || prev.score != null) {
+                        prevHistory.unshift({
+                            date: prev.date || '', files: prevFiles.slice(0, 10), links: prevLinks.slice(0, 5), caption: prev.caption || '',
+                            status: prev.status || 'pending', score: prev.score != null ? prev.score : null,
+                            maxScore: prev.maxScore != null ? prev.maxScore : null, comment: prev.comment || '',
+                            gradedAt: prev.gradedAt || ''
+                        });
+                    }
+                    payload.revisionHistory = prevHistory.slice(0, 3);
                     ahSubmissions[existingIndex] = payload;
                 } else {
                     ahSubmissions.unshift(payload);
@@ -3255,6 +3474,13 @@
             box.innerHTML = `<b>คะแนนสุทธิ ${net}/${Number.isFinite(max)&&max>0?max:100}</b><span class="block text-[11px] mt-1">${penalty ? `หักส่งช้า ${penalty}%` : (exempt ? 'ครูยกเว้นการหักคะแนน' : 'ไม่มีการหักคะแนน')}</span>`;
         }
 
+        function ahOpenRevisionGallery(subId, revIndex) {
+            const sub = ahSubmissions.find(s => String(s.id) === String(subId));
+            const history = sub && Array.isArray(sub.revisionHistory) ? sub.revisionHistory : [];
+            const entry = history[Number(revIndex)];
+            if (entry && entry.files) ahOpenImageGallery(ahNormalizeFileList(entry.files));
+        }
+
         function ahGradeWork(id) {
             const sub = ahSubmissions.find(s => s.id === id);
             if(!sub) return Swal.fire('ไม่พบผลงาน','กรุณาโหลดข้อมูลใหม่แล้วลองอีกครั้ง','warning');
@@ -3273,6 +3499,9 @@
                 return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="flex aspect-square flex-col items-center justify-center rounded-xl border border-red-100 bg-red-50 p-2 text-center text-red-600 hover:bg-red-100"><i class="fas fa-file-arrow-up-right text-2xl mb-1"></i><span class="text-[10px] font-bold">เปิดไฟล์ ${index+1}</span></a>`;
             }).join('') : '<div class="col-span-full rounded-xl border border-dashed py-6 text-center text-sm text-gray-400"><i class="fas fa-folder-open mr-1"></i>ไม่มีไฟล์แนบ</div>';
             const isResubmitted = !!(sub.wasRevise || sub.isResubmitted || Number(sub.revisionCount) > 0);
+            const uploadModeTag = isResubmitted && sub.lastUploadMode ? (sub.lastUploadMode === 'append'
+                ? `<span class="rounded-full bg-sky-50 border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold text-sky-700"><i class="fas fa-plus-circle mr-1"></i>เพิ่มไฟล์ต่อจากเดิม</span>`
+                : `<span class="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-600"><i class="fas fa-arrows-rotate mr-1"></i>แทนที่ไฟล์เดิม</span>`) : '';
             const previousReviewHtml = (sub.previousComment || sub.previousScore != null) ? `
                         <div class="mb-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-sm text-amber-900">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -3282,18 +3511,50 @@
                             ${sub.previousScore != null ? `<p class="text-xs font-bold text-amber-800 mb-1">คะแนนรอบก่อน: ${profileEsc(sub.previousScore)}/${profileEsc(sub.previousMaxScore || 100)}</p>` : ''}
                             ${sub.previousComment ? `<p class="text-xs whitespace-pre-line bg-white/80 rounded-xl border border-amber-100 p-2.5 text-amber-900">${profileEsc(sub.previousComment)}</p>` : ''}
                         </div>` : '';
+            const revHistory = Array.isArray(sub.revisionHistory) ? sub.revisionHistory : [];
+            const revisionHistoryHtml = revHistory.length ? `
+                        <details class="mb-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                            <summary class="cursor-pointer text-xs font-bold text-slate-700 select-none"><i class="fas fa-history text-indigo-500 mr-1.5"></i>ดูประวัติไฟล์และผลตรวจรอบก่อนหน้า (${revHistory.length} รอบ)</summary>
+                            <div class="mt-3 space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                                ${revHistory.map((rev, revIdx) => {
+                                    const revFiles = ahNormalizeFileList(rev.files);
+                                    const revThumbs = revFiles.length ? revFiles.map((url, fIdx) => ahIsImageUrl(url)
+                                        ? `<button type="button" onclick="ahOpenRevisionGallery('${profileEsc(sub.id)}', ${revIdx})" class="w-12 h-12 rounded-lg overflow-hidden border bg-white hover:scale-105 transition"><img src="${profileEsc(url)}" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer"></button>`
+                                        : `<a href="${profileEsc(url)}" target="_blank" rel="noopener noreferrer" class="w-12 h-12 rounded-lg border bg-white flex items-center justify-center text-red-500 hover:bg-red-50" title="เปิดไฟล์ ${fIdx + 1}"><i class="fas fa-file-alt"></i></a>`
+                                    ).join('') : '<span class="text-[11px] text-gray-400">ไม่มีไฟล์</span>';
+                                    const stLabel = rev.status === 'pass' ? 'ตรวจผ่าน' : (rev.status === 'revise' ? 'ต้องแก้ไข' : 'รอตรวจ');
+                                    return `<div class="rounded-xl border border-slate-200 bg-white p-2.5 text-xs">
+                                        <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                                            <b class="text-slate-700">รอบก่อนหน้า #${revHistory.length - revIdx} · ${stLabel}${rev.score != null ? ` (${profileEsc(rev.score)}/${profileEsc(rev.maxScore || 100)})` : ''}</b>
+                                            <span class="text-[10px] text-slate-400">${rev.date ? formatSubmissionDateTime(rev.date) : '-'}</span>
+                                        </div>
+                                        ${rev.comment ? `<p class="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2 py-1 mb-1.5"><b>ข้อเสนอแนะ:</b> ${profileEsc(rev.comment)}</p>` : ''}
+                                        <div class="flex flex-wrap gap-1.5">${revThumbs}</div>
+                                        ${ahNormalizeLinkList(rev.links).length ? `<div class="mt-2 space-y-1">${ahRenderSubmissionLinksHtml(rev.links, true)}</div>` : ''}
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </details>` : '';
+            const submissionLinks = ahNormalizeLinkList(sub.links);
+            const submissionLinksHtml = submissionLinks.length ? `
+                        <div class="mb-4">
+                            <div class="mb-2 flex items-center justify-between"><label class="text-xs font-bold text-sky-700"><i class="fas fa-link mr-1"></i>ลิงก์ผลงานที่นักเรียนส่ง</label><span class="text-[11px] text-gray-400">${submissionLinks.length} ลิงก์</span></div>
+                            <div class="space-y-1.5">${ahRenderSubmissionLinksHtml(submissionLinks, false)}</div>
+                        </div>` : '';
             Swal.fire({
                 title: isResubmitted ? 'ตรวจผลงาน (ส่งแก้ไขแล้ว)' : 'ตรวจผลงาน',
                 width: 760,
                 html: `
                     <div class="text-left">
                         <div class="mb-4 rounded-2xl border border-purple-100 bg-purple-50/60 p-4">
-                            <div class="flex flex-wrap items-start justify-between gap-2"><div><div class="flex flex-wrap items-center gap-2"><p class="text-[11px] font-bold uppercase tracking-wide text-purple-500">${sub.submissionType === 'group' ? 'งานกลุ่ม' : 'งานรายบุคคล'}</p>${isResubmitted ? `<span class="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700"><i class="fas fa-rotate-right mr-1"></i>ส่งแก้ไขแล้ว${Number(sub.revisionCount) > 0 ? ' (ครั้งที่ ' + Number(sub.revisionCount) + ')' : ''}</span>` : ''}</div><h4 class="mt-1 font-bold text-gray-800">${profileEsc(category.label || 'ผลงานนักเรียน')}</h4></div><span class="rounded-lg bg-white border px-2.5 py-1 text-[11px] text-gray-500">${formatSubmissionDateTime(sub.date)}</span></div>
+                            <div class="flex flex-wrap items-start justify-between gap-2"><div><div class="flex flex-wrap items-center gap-2"><p class="text-[11px] font-bold uppercase tracking-wide text-purple-500">${sub.submissionType === 'group' ? 'งานกลุ่ม' : 'งานรายบุคคล'}</p>${isResubmitted ? `<span class="rounded-full bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700"><i class="fas fa-rotate-right mr-1"></i>ส่งแก้ไขแล้ว${Number(sub.revisionCount) > 0 ? ' (ครั้งที่ ' + Number(sub.revisionCount) + ')' : ''}</span>` : ''}${uploadModeTag}</div><h4 class="mt-1 font-bold text-gray-800">${profileEsc(category.label || 'ผลงานนักเรียน')}</h4></div><span class="rounded-lg bg-white border px-2.5 py-1 text-[11px] text-gray-500">${formatSubmissionDateTime(sub.date)}</span></div>
                             <div class="mt-3 text-sm text-gray-700"><b>ผู้ส่ง:</b> ${profileEsc(submitterName)} <span class="text-xs text-gray-400">(${profileEsc(sub.submittedBy || sub.studentCode || '-')})</span></div>
                             <div class="mt-2"><p class="mb-1.5 text-xs font-bold text-gray-500">สมาชิก</p><div class="flex flex-wrap gap-1.5">${memberHtml}</div></div>
                             ${sub.caption ? `<div class="mt-3 rounded-xl bg-white border p-3 text-sm text-gray-700 whitespace-pre-line"><b class="text-purple-700">หมายเหตุ:</b> ${profileEsc(sub.caption)}</div>` : ''}
                         </div>
                         ${previousReviewHtml}
+                        ${revisionHistoryHtml}
+                        ${submissionLinksHtml}
                         <div class="mb-4">
                             <div class="mb-2 flex items-center justify-between"><label class="text-xs font-bold text-gray-600"><i class="fas fa-paperclip mr-1 text-purple-500"></i>ผลงานที่แนบ</label><span class="text-[11px] text-gray-400">${files.length} ไฟล์</span></div>
                             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-72 overflow-y-auto rounded-2xl border bg-gray-50 p-3">${fileHtml}</div>
@@ -3394,12 +3655,14 @@
                 const st = (allStudents.length?allStudents:students).find(s=>String(s.code)===String(sub.studentCode))||{}; 
                 const category = ahCategories.find(c=>c.id===sub.catId)||{}; 
                 const first = (sub.files && sub.files[0])||''; 
+                const subLinks = ahNormalizeLinkList(sub.links);
                 const isImage = ahIsImageUrl(first); 
                 const state = ahIsResubmittedPending(sub) ? [`ส่งแก้ไขแล้ว${Number(sub.revisionCount) > 0 ? ' #' + Number(sub.revisionCount) : ''}`, 'bg-indigo-600'] : (statusMap[sub.status]||statusMap.pending);
                 
                 const preview = first && !isImage ? 
                     `<div class="h-full flex flex-col items-center justify-center text-indigo-500 bg-indigo-50"><i class="fas fa-file-alt text-5xl"></i><span class="text-xs font-bold mt-2">ไฟล์แนบ</span><span class="text-[10px] text-indigo-400 mt-1">คลิกเพื่อเปิด</span></div>` : 
                     first ? `<img src="${first}" class="w-full h-full object-cover group-hover:scale-105 transition">` : 
+                    subLinks.length ? `<div class="h-full flex flex-col items-center justify-center text-sky-600 bg-sky-50"><i class="fas fa-link text-5xl"></i><span class="text-xs font-bold mt-2">ลิงก์ผลงาน (${subLinks.length})</span><span class="text-[10px] text-sky-500 mt-1">คลิกเพื่อเปิดลิงก์</span></div>` :
                     `<div class="h-full flex items-center justify-center text-gray-400"><i class="fas fa-file text-4xl"></i></div>`;
                 
                 return `
@@ -3413,6 +3676,7 @@
                         <h3 class="font-bold text-gray-800">${st.prefix||''}${st.fname||'ไม่พบนักเรียน'} ${st.lname||''}</h3>
                         <p class="text-xs text-gray-500 mt-1">เลขที่ ${studentNumber(st)} · เลขประจำตัว ${st.code||'-'} · ${classroomDisplay(sub.room||st.room,studentLevel(st))}</p>
                         <p class="text-xs text-purple-600 mt-1"><i class="far fa-clock mr-1"></i>ส่งเมื่อ ${formatSubmissionDateTime(sub.date)}</p>
+                        ${subLinks.length ? `<div class="mt-3 space-y-1.5">${ahRenderSubmissionLinksHtml(subLinks, true)}</div>` : ''}
                         <p class="text-sm text-gray-600 bg-gray-50 rounded-xl p-3 mt-3">${sub.caption||'ไม่มีคำอธิบาย'}</p>
                         ${sub.score!==undefined?`<div class="mt-2 bg-purple-50 text-purple-700 border border-purple-100 rounded-lg p-2 text-sm font-bold"><i class="fas fa-award mr-1"></i>คะแนน ${sub.score}/${sub.maxScore||100}</div>`:''}
                         ${sub.comment?`<p class="text-xs bg-yellow-50 text-yellow-800 border border-yellow-100 rounded-lg p-2 mt-2"><b>ครู:</b> ${sub.comment}</p>`:''}
@@ -3424,7 +3688,12 @@
         
         function openAllUpload(id) { 
             const sub=ahSubmissions.find(s=>s.id===id); 
-            if(sub && sub.files && sub.files.length) ahOpenImageGallery(sub.files); 
+            if(!sub) return;
+            if(sub.files && sub.files.length) ahOpenImageGallery(sub.files);
+            else {
+                const links = ahNormalizeLinkList(sub.links);
+                if(links.length) window.open(links[0], '_blank', 'noopener,noreferrer');
+            }
         }
 
         function ahIsImageUrl(url) {
